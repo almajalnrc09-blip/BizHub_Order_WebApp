@@ -1,0 +1,4193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0d9488" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="BizHub Order" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>BizHub Order</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-soft: #ccfbf1;
+    --bg: #f0f9f8;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #d9ecea;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --blue: #2563eb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  /* Rock-solid Viewport Lock: prevents full-screen shake/stretch */
+  html, body {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .hidden { display: none !important; }
+
+  /* Fixed Top Header */
+  .topbar {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 50;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .store-logo-sm {
+    width: 36px; height: 36px; border-radius: 10px;
+    object-fit: cover; background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; flex-shrink: 0;
+  }
+  .brand-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11px; opacity: 0.92; display: flex; align-items: center; gap: 6px; }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+
+  /* PWA Install Banner (Shown only in Web Browser when installable) */
+  .pwa-install-banner {
+    flex-shrink: 0;
+    background: linear-gradient(90deg, #e6faf6 0%, #ccfbf1 100%);
+    border-bottom: 1px solid #99f6e4;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 45;
+  }
+  .pwa-install-text {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f766e;
+    line-height: 1.3;
+  }
+  .pwa-install-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .pwa-install-btn {
+    background: #0d9488;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pwa-dismiss-btn {
+    background: transparent;
+    color: #475569;
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+
+  /* Round Refresh Button */
+  .refresh-btn {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.24);
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    transition: transform 0.14s ease, background 0.15s ease;
+  }
+  .refresh-btn:active {
+    background: rgba(255,255,255,0.28);
+    transform: scale(0.94);
+  }
+  .refresh-btn.spinning svg {
+    animation: spin360 0.75s linear infinite;
+  }
+  @keyframes spin360 {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Curved 4-Corner 3-Dot Button with Progress Ring Overlay */
+  .menu-btn-wrap {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .menu-btn {
+    background: rgba(255,255,255,0.18);
+    border: none;
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+  .menu-btn:active { background: rgba(255,255,255,0.28); }
+  .menu-progress-svg {
+    position: absolute;
+    inset: -2px;
+    width: 40px;
+    height: 40px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .menu-progress-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 2.5;
+  }
+  .menu-progress-fill {
+    fill: none;
+    stroke: #99f6e4;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 3px rgba(153, 246, 228, 0.85));
+    transition: stroke-dashoffset 0.2s linear;
+  }
+  .menu-ready-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4ade80;
+    border: 2px solid #0f766e;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Soft Mint-Teal Styled 3-Dot Dropdown Menu */
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.14);
+  }
+  .top-menu-dropdown {
+    position: fixed;
+    top: 58px;
+    right: 12px;
+    width: 280px;
+    z-index: 95;
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+    border: 1px solid #cceee9;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(13, 148, 136, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+    animation: menuPop 0.14s ease-out;
+  }
+  @keyframes menuPop {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .menu-item:active { background: #e6faf6; }
+  .menu-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, #cfeae6 12%, #cfeae6 88%, transparent 100%);
+    margin: 0 10px;
+  }
+  .menu-icon-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .mi-update { background: #ccfbf1; color: #0f766e; }
+  .mi-cache { background: #fef3c7; color: #b45309; }
+  .mi-info { background: #ffe4e6; color: #e11d48; font-weight: 800; font-size: 16px; font-family: Georgia, serif; }
+  .menu-text-wrap { min-width: 0; flex: 1; }
+  .menu-item-title { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.25; }
+  .menu-item-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; line-height: 1.3; }
+  .menu-ver-accent { font-size: 12px; font-weight: 700; color: #0d9488; margin-top: 2px; }
+  .menu-dev-sub { font-size: 11px; color: #475569; margin-top: 2px; line-height: 1.35; }
+
+  /* In-menu Update Progress Row */
+  .menu-upd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .menu-upd-pct {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .menu-upd-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: #d9ecea;
+    margin-top: 7px;
+    overflow: hidden;
+  }
+  .menu-upd-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #14b8a6, #0d9488);
+    transition: width 0.2s linear;
+  }
+
+  /* Custom Update Modals */
+  .upd-modal-box {
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+    border: 1.5px solid #99f6e4;
+    width: 100%;
+    max-width: 356px;
+    border-radius: 22px;
+    padding: 24px 20px 20px;
+    text-align: center;
+    box-shadow: 0 22px 48px rgba(15, 118, 110, 0.24), 0 4px 12px rgba(15, 23, 42, 0.08);
+    animation: menuPop 0.16s ease-out;
+  }
+  .upd-icon-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ccfbf1 0%, #99f6e4 100%);
+    color: #0f766e;
+    box-shadow: 0 6px 16px rgba(13, 148, 136, 0.2);
+  }
+  .upd-icon-ready {
+    background: linear-gradient(135deg, #dcfce7 0%, #a7f3d0 100%);
+    color: #059669;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.22);
+  }
+  .upd-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.2px;
+  }
+  .upd-ver-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #e6faf6;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .upd-desc {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+    margin: 12px 4px 0;
+    max-height: 110px;
+    overflow-y: auto;
+    white-space: pre-line;
+  }
+  .upd-btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .upd-btn-later {
+    flex: 1;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .upd-btn-later:active { background: #f1f5f9; }
+  .upd-btn-primary {
+    flex: 1.3;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: 0 6px 14px rgba(13, 148, 136, 0.28);
+  }
+  .upd-btn-primary:active { filter: brightness(0.95); }
+  .upd-btn-install {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 6px 14px rgba(16, 185, 129, 0.3);
+  }
+  .upd-pct-big {
+    font-size: 32px;
+    font-weight: 800;
+    color: #0d9488;
+    margin: 12px 0 10px;
+    letter-spacing: -0.5px;
+  }
+  .upd-bar-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: #dff2ef;
+    overflow: hidden;
+  }
+  .upd-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #14b8a6, #0d9488);
+    transition: width 0.2s linear;
+  }
+  .upd-status-txt {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+    text-align: right;
+    margin-top: 7px;
+  }
+  .upd-btn-bg {
+    width: 100%;
+    margin-top: 18px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1.5px solid #5eead4;
+    background: #e6faf6;
+    color: #0f766e;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .upd-btn-bg:active { background: #ccfbf1; }
+
+  /* Web QR Scanner Modal (Camera + Upload Gallery / PDF for PWA/Web mode) */
+  .qr-modal-box {
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+    border: 1.5px solid #99f6e4;
+    width: 100%;
+    max-width: 360px;
+    border-radius: 20px;
+    padding: 18px 16px 16px;
+    text-align: center;
+    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.24);
+  }
+  #webQrReader {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    margin: 12px 0 8px;
+    min-height: 220px;
+  }
+  .qr-status-msg {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    min-height: 18px;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .qr-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .qr-upload-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24);
+  }
+  .qr-upload-btn:active { filter: brightness(0.95); }
+  .qr-upload-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Product Photo Lightbox Popup */
+  .photo-preview-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .photo-preview-card {
+    width: 100%;
+    max-width: 336px;
+    background: #ffffff;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 24px 52px rgba(15, 23, 42, 0.36);
+    animation: menuPop 0.15s ease-out;
+  }
+  .photo-preview-img {
+    width: 100%;
+    max-height: 58vh;
+    object-fit: contain;
+    display: block;
+    background: #f8fafc;
+  }
+  .photo-preview-caption {
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+    border-top: 1px solid #d9ecea;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .photo-preview-name {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .photo-preview-price {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Modern Soft Light-Red Logout Confirmation Modal */
+  .logout-modal-box {
+    background: linear-gradient(180deg, #fffafa 0%, #fff0f1 100%);
+    border: 1.5px solid #fecaca;
+    width: 100%;
+    max-width: 344px;
+    border-radius: 24px;
+    padding: 24px 20px 20px;
+    text-align: center;
+    box-shadow: 0 22px 48px rgba(220, 38, 38, 0.16), 0 4px 14px rgba(15, 23, 42, 0.08);
+    animation: menuPop 0.16s ease-out;
+  }
+  .logout-icon-circle {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #dc2626;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.16);
+  }
+  .logout-title {
+    font-size: 19.5px;
+    font-weight: 800;
+    color: #b91c1c;
+    letter-spacing: -0.2px;
+  }
+  .logout-user-pill {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .logout-desc {
+    font-size: 13.5px;
+    color: #1e293b;
+    line-height: 1.5;
+    margin: 12px 4px 0;
+    font-weight: 500;
+  }
+  .logout-btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .logout-btn-cancel {
+    flex: 1;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1.5px solid #f3d0d4;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .logout-btn-cancel:active { background: #fff1f2; }
+  .logout-btn-confirm {
+    flex: 1.25;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1.5px solid #fca5a5;
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #b91c1c;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.14);
+  }
+  .logout-btn-confirm:active { background: #fca5a5; color: #7f1d1d; }
+
+  /* Fallback Toast */
+  .web-toast {
+    position: fixed;
+    bottom: 74px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    background: rgba(15, 23, 42, 0.9);
+    color: #ffffff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    max-width: 88%;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.24);
+    pointer-events: none;
+  }
+
+  /* Version Info Expanded Modal */
+  .ver-modal-box {
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+    border: 1px solid #cceee9;
+    width: 100%;
+    max-width: 360px;
+    border-radius: 22px;
+    padding: 24px 20px 18px;
+    text-align: center;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+    animation: menuPop 0.16s ease-out;
+  }
+  .ver-badge-wrap { display: flex; justify-content: center; margin-bottom: 12px; }
+  .ver-app-title { font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.2px; }
+  .ver-num-line { font-size: 14.5px; font-weight: 700; color: #0d9488; margin-top: 6px; }
+  .ver-desc { font-size: 13px; color: #475569; line-height: 1.5; margin: 10px 4px 0; }
+  .ver-divider { height: 1px; background: #d9ecea; margin: 16px 6px; }
+  .ver-section-lbl { font-size: 12px; color: #64748b; font-weight: 600; }
+  .ver-dev-name { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+  .ver-created-date { font-size: 15px; font-weight: 700; color: #059669; margin-top: 4px; }
+  .ver-close-row { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .ver-close-btn {
+    background: #e6faf6;
+    color: #0f766e;
+    border: 1px solid #99f6e4;
+    border-radius: 10px;
+    padding: 8px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ver-close-btn:active { background: #ccfbf1; }
+
+  /* Main View Containers (Independent Scroll Regions) */
+  .screen-scroll {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 12px 24px;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .app-shell {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .shop-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .shop-fixed-header {
+    flex-shrink: 0;
+    background: var(--bg);
+    padding: 9px 12px 8px;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.05);
+    z-index: 10;
+  }
+  .catalog-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 9px 12px 82px;
+  }
+  .tab-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 24px;
+  }
+  .screen-scroll::-webkit-scrollbar,
+  .catalog-scroll::-webkit-scrollbar,
+  .tab-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  /* Auth & Lock */
+  .seg-tabs { display: flex; background: #dff2ef; padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+  .seg-tab {
+    flex: 1; text-align: center; padding: 8px; border-radius: 9px;
+    font-size: 13px; font-weight: 700; cursor: pointer; color: #475569;
+  }
+  .seg-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .lock-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #ccfbf1, #99f6e4);
+    color: var(--primary-dark);
+    font-size: 24px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    margin: 6px auto 10px;
+  }
+  .bio-btn {
+    background: #f0fdfa;
+    color: var(--primary-dark);
+    border: 1.5px solid #5eead4;
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: 100%;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .bio-btn:active { background: #ccfbf1; }
+  .or-line {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 11.5px; font-weight: 600;
+    margin: 14px 0 6px;
+  }
+  .or-line::before, .or-line::after {
+    content: ""; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* Switch Toggle */
+  .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; cursor: pointer;
+    background: #cbd5e1; border-radius: 999px; transition: .2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 18px; width: 18px;
+    left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s;
+  }
+  input:checked + .slider { background: var(--primary); }
+  input:checked + .slider:before { transform: translateX(18px); }
+
+  /* Forms */
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    font-size: 14px; background: #fff; color: var(--text);
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  input:disabled {
+    background: #f1f5f9;
+    color: var(--muted);
+    cursor: not-allowed;
+    opacity: 1;
+    -webkit-text-fill-color: var(--muted);
+  }
+  textarea { resize: vertical; min-height: 62px; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 10px;
+    padding: 10px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-light { background: #e2f2f0; color: #0f766e; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-block { width: 100%; }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* Single-line Horizontal Scrolling Category Chips (Fixed under Search) */
+  .chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+    padding: 1px 0 2px;
+    margin-bottom: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .chip-oos {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+    font-weight: 700;
+  }
+  .chip-oos.active {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .b-open { background: #dcfce7; color: #166534; }
+  .b-closed { background: #fee2e2; color: #991b1b; }
+  .b-pending { background: #fef3c7; color: #92400e; }
+  .b-confirmed { background: #dbeafe; color: #1e40af; }
+  .b-out { background: #ede9fe; color: #5b21b6; }
+  .b-delivered { background: #dcfce7; color: #166534; }
+  .b-cancelled { background: #fee2e2; color: #991b1b; }
+  .b-upi { background: #ccfbf1; color: #0f766e; }
+  .b-cod { background: #f1f5f9; color: #334155; }
+
+  /* Order Status + Compact Circular Invoice Download Button (Delivered only) */
+  .order-status-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .inv-dl-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.2px solid #5eead4;
+    background: linear-gradient(135deg, #e6faf6 0%, #ccfbf1 100%);
+    color: #0f766e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(13, 148, 136, 0.16);
+    transition: transform 0.14s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .inv-dl-btn:active {
+    transform: scale(0.91);
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: #ffffff;
+    border-color: #0f766e;
+  }
+  .inv-dl-btn.loading {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .inv-dl-btn.loading svg {
+    animation: spin360 0.75s linear infinite;
+  }
+
+  /* Closed & Blocked Banners */
+  .closed-banner {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    margin-bottom: 8px; text-align: center;
+  }
+  .blocked-banner {
+    background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+    border: 1.2px solid #fca5a5;
+    color: #991b1b;
+    padding: 9px 12px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    line-height: 1.4;
+  }
+  .blocked-call-btn {
+    border: none;
+    border-radius: 8px;
+    background: #dc2626;
+    color: #ffffff;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.22);
+  }
+  .blocked-call-btn:active { background: #b91c1c; }
+
+  /* Compact Product Card */
+  .prod-card {
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+  }
+  .prod-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .prod-img {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #e2f2f0;
+    flex-shrink: 0;
+  }
+  .prod-img-clickable {
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .prod-img-clickable:active {
+    transform: scale(0.94);
+  }
+  .prod-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .prod-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.22;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prod-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prod-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+  .prod-price-line {
+    margin-top: 3px;
+    line-height: 1.2;
+  }
+  .prod-price {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .prod-action {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-left: 4px;
+  }
+
+  /* Stepper */
+  .stepper {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #e6faf6; border: 1px solid #99f6e4;
+    border-radius: 9px; padding: 3px 4px;
+  }
+  .step-btn {
+    width: 26px; height: 26px; border: none; border-radius: 7px;
+    background: var(--primary); color: #fff; font-size: 16px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .step-qty { min-width: 20px; text-align: center; font-weight: 800; font-size: 13.5px; color: var(--primary-dark); }
+
+  /* Floating Cart Bar */
+  .float-cart {
+    position: fixed; bottom: 68px; left: 12px; right: 12px; z-index: 35;
+    max-width: 696px; margin: 0 auto;
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff; border-radius: 14px; padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.32);
+    cursor: pointer;
+  }
+
+  /* Payment Options */
+  .pay-choice { display: flex; gap: 8px; margin-top: 6px; }
+  .pay-opt {
+    flex: 1; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 10px; text-align: center; cursor: pointer;
+    font-size: 13px; font-weight: 700; color: var(--muted); background: #fff;
+  }
+  .pay-opt.active { border-color: var(--primary); background: #f0fdfa; color: var(--primary-dark); }
+  .upi-box {
+    margin-top: 10px; padding: 12px; border-radius: 12px;
+    background: #f0fdfa; border: 1px dashed #5eead4;
+  }
+  .upi-id-row {
+    margin-top: 5px;
+    padding: 9px 10px;
+    background: #ffffff;
+    border: 1px solid #cceee9;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Recent Store Item */
+  .recent-store {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; border: 1px solid var(--border); border-radius: 12px;
+    background: #f8fffe; margin-top: 8px; cursor: pointer;
+  }
+  .recent-store:active { background: #e6faf6; }
+
+  /* Order Items & Delivery Note Box */
+  .order-items {
+    background: #f8fffe; border-radius: 10px; padding: 8px 10px;
+    margin: 8px 0; font-size: 13px; border: 1px solid #e2f2f0;
+  }
+  .order-item-line { display: flex; justify-content: space-between; padding: 2px 0; }
+  .order-note-box {
+    margin-top: 9px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+  }
+  .order-note-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #92400e;
+    margin-bottom: 2px;
+  }
+  .order-note-text {
+    font-size: 12.5px;
+    color: #1e293b;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Fixed High-Visibility Colorful Bottom Navigation (Compact Height) */
+  .bottom-nav {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 40;
+    background: #ffffff;
+    border-top: 1px solid #cde5e2;
+    display: flex;
+    height: 60px;
+    padding: 4px 8px;
+    gap: 6px;
+    box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 14px;
+    color: #334155;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+  }
+  .nav-item:active {
+    transform: scale(0.97);
+  }
+  .nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+  }
+  .nav-icon svg {
+    width: 23px;
+    height: 23px;
+    transition: transform 0.16s ease, filter 0.16s ease;
+  }
+  .nav-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+  }
+  .nav-item.active {
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(13, 148, 136, 0.28);
+  }
+  .nav-item.active .nav-icon svg {
+    transform: scale(1.06);
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.28));
+  }
+  .nav-item.active .nav-label {
+    font-weight: 800;
+  }
+  .nav-badge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 23px);
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 17px;
+    height: 17px;
+    border-radius: 999px;
+    border: 1.5px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(15, 23, 42, 0.52);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .img-preview {
+    width: 100%; max-height: 180px; object-fit: contain;
+    border-radius: 10px; background: #f8fafc; margin-top: 8px; border: 1px solid var(--border);
+  }
+  .empty-state { text-align: center; padding: 34px 14px; color: var(--muted); font-size: 13px; }
+  .credit { text-align: center; font-size: 11px; color: var(--muted); padding: 10px 0 4px; }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="mainTopbar">
+  <div class="brand-wrap">
+    <div id="topLogo" class="store-logo-sm">BO</div>
+    <div style="min-width:0;">
+      <div id="topTitle" class="brand-title">BizHub Order</div>
+      <div id="topSub" class="brand-sub">Customer &amp; Sub-Distributor Portal</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="topRefreshBtn" class="refresh-btn hidden" onclick="refreshStoreData(true)" title="Refresh Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+        <path d="M16 16h5v5"/>
+      </svg>
+    </button>
+
+    <div class="menu-btn-wrap">
+      <button class="menu-btn" onclick="toggleTopMenu()" title="Menu">&#8942;</button>
+      <svg id="menuProgressSvg" class="menu-progress-svg hidden" viewBox="0 0 40 40">
+        <rect class="menu-progress-track" x="2" y="2" width="36" height="36" rx="10.5" ry="10.5" />
+        <rect id="menuProgressFill" class="menu-progress-fill" x="2" y="2" width="36" height="36" rx="10.5" ry="10.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+      </svg>
+      <span id="menuReadyDot" class="menu-ready-dot hidden"></span>
+    </div>
+  </div>
+</header>
+
+<!-- PWA Install Prompt Banner (Web Browser Only) -->
+<div id="pwaInstallBanner" class="pwa-install-banner hidden">
+  <div class="pwa-install-text">Install BizHub Order on Home Screen for quick access</div>
+  <div class="pwa-install-actions">
+    <button type="button" class="pwa-install-btn" onclick="installPwaApp()">Install App</button>
+    <button type="button" class="pwa-dismiss-btn" onclick="dismissPwaBanner()" aria-label="Close">&times;</button>
+  </div>
+</div>
+
+<!-- Soft Mint-Teal Styled 3-Dot Menu -->
+<div id="menuBackdrop" class="menu-backdrop hidden" onclick="closeTopMenu()"></div>
+<div id="topMenuDropdown" class="top-menu-dropdown hidden">
+  <div id="menuUpdateRow" class="menu-item" onclick="handleUpdateMenuClick()">
+    <div class="menu-icon-circle mi-update">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+        <path d="M16 16h5v5"/>
+      </svg>
+    </div>
+    <div id="menuUpdateNormal" class="menu-text-wrap">
+      <div class="menu-item-title">Check for Updates</div>
+      <div class="menu-item-sub">Check for newer app version</div>
+    </div>
+    <div id="menuUpdateDownloading" class="menu-text-wrap hidden">
+      <div class="menu-upd-head">
+        <div class="menu-item-title">Updating App...</div>
+        <div id="menuUpdPct" class="menu-upd-pct">0%</div>
+      </div>
+      <div class="menu-upd-track">
+        <div id="menuUpdBar" class="menu-upd-bar"></div>
+      </div>
+    </div>
+    <div id="menuUpdateReady" class="menu-text-wrap hidden">
+      <div class="menu-item-title" style="color:#059669;">Update Ready to Install</div>
+      <div id="menuUpdReadySub" class="menu-item-sub">Tap to install downloaded update</div>
+    </div>
+  </div>
+
+  <div id="menuUpdateDivider" class="menu-divider"></div>
+
+  <div class="menu-item" onclick="handleClearCache()">
+    <div class="menu-icon-circle mi-cache">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18"/>
+        <path d="M8 6V4h8v2"/>
+        <path d="M19 6l-1 14H6L5 6"/>
+        <path d="M10 11v6"/>
+        <path d="M14 11v6"/>
+      </svg>
+    </div>
+    <div class="menu-text-wrap">
+      <div class="menu-item-title">Clear Cache</div>
+      <div class="menu-item-sub">Clean temporary files safely</div>
+    </div>
+  </div>
+
+  <div class="menu-divider"></div>
+
+  <div class="menu-item" onclick="openVersionInfoModal()">
+    <div class="menu-icon-circle mi-info">i</div>
+    <div class="menu-text-wrap">
+      <div class="menu-item-title">Version Info</div>
+      <div id="menuVerLine" class="menu-ver-accent">v1.0.0 (Build 1)</div>
+      <div class="menu-dev-sub">Developed by Riyan Biswas (রিয়ান বিশ্বাস)</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1. CUSTOMER / SUB-DISTRIBUTOR LOGIN & REGISTRATION VIEW -->
+<div id="authView" class="screen-scroll hidden">
+  <div class="card">
+    <div class="seg-tabs">
+      <div id="tabLoginBtn" class="seg-tab active" onclick="switchAuthTab('login')">Customer Login</div>
+      <div id="tabRegBtn" class="seg-tab" onclick="switchAuthTab('register')">New Registration</div>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <label>Mobile Number *</label>
+      <input id="loginPhone" type="tel" inputmode="numeric" placeholder="Enter your 10-digit mobile number" maxlength="15" />
+      <label>Security PIN *</label>
+      <input id="loginPin" type="password" inputmode="numeric" placeholder="Enter your 4-6 digit PIN" maxlength="8" />
+      <button id="loginSubmitBtn" class="btn btn-primary btn-block" style="margin-top:14px;" onclick="loginCustomer()">Login to Account</button>
+    </div>
+
+    <!-- Register Form -->
+    <div id="registerForm" class="hidden">
+      <label>Full Name *</label>
+      <input id="regName" type="text" placeholder="Your full name" />
+      <label>Shop / Sub-Distributor Name (optional)</label>
+      <input id="regShopName" type="text" placeholder="e.g. Biswas Enterprise / Home" />
+      <label>Mobile Number *</label>
+      <input id="regPhone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" maxlength="15" />
+      <label>Full Delivery Address *</label>
+      <textarea id="regAddress" placeholder="House/Shop no, village/road, landmark, pincode"></textarea>
+      <label>Set Security PIN (4-6 digits) *</label>
+      <input id="regPin" type="password" inputmode="numeric" placeholder="Create secret PIN" maxlength="8" />
+      <label>Store Code (optional — you can also add later)</label>
+      <div class="row">
+        <input id="regStoreCode" type="text" placeholder="e.g. BHVVXEGF" style="flex:1;text-transform:uppercase;font-weight:700;letter-spacing:1px;" maxlength="120" />
+        <button type="button" class="btn btn-light" style="white-space:nowrap;padding:10px 12px;" onclick="triggerQrScan('register')">&#128247; Scan QR</button>
+      </div>
+      <button id="regSubmitBtn" class="btn btn-primary btn-block" style="margin-top:14px;" onclick="registerCustomer()">Register &amp; Continue</button>
+    </div>
+  </div>
+  <div class="credit">BizHub Order &bull; Created by Riyan Biswas</div>
+</div>
+
+<!-- 2. FINGERPRINT + PIN UNLOCK VIEW -->
+<div id="lockView" class="screen-scroll hidden">
+  <div class="card" style="text-align:center;padding:22px 16px;">
+    <div id="lockAvatar" class="lock-avatar">BH</div>
+    <div id="lockName" style="font-size:18px;font-weight:800;color:var(--text);">Welcome Back</div>
+    <div id="lockPhoneText" style="font-size:12.5px;color:var(--muted);margin-top:2px;">+91 ----------</div>
+
+    <div id="fingerprintBlock" class="hidden">
+      <button class="bio-btn" onclick="triggerFingerprintUnlock()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+        Unlock with Fingerprint
+      </button>
+      <div class="or-line">OR ENTER PIN</div>
+    </div>
+
+    <div style="text-align:left;">
+      <label>Security PIN</label>
+      <input id="unlockPinInput" type="password" inputmode="numeric" placeholder="Enter your PIN" maxlength="8" style="text-align:center;letter-spacing:4px;font-size:16px;font-weight:700;" />
+      <button id="unlockPinBtn" class="btn btn-primary btn-block" style="margin-top:12px;" onclick="unlockWithPin()">Unlock App</button>
+    </div>
+
+    <button class="btn btn-outline btn-sm" style="margin-top:14px;" onclick="logoutCustomer(true)">Switch Account / Logout</button>
+  </div>
+  <div class="credit">BizHub Order &bull; Created by Riyan Biswas</div>
+</div>
+
+<!-- 3. STORE CONNECT VIEW -->
+<div id="connectView" class="screen-scroll hidden">
+  <div class="card">
+    <div class="row" style="margin-bottom:8px;">
+      <div>
+        <div style="font-size:12px;color:var(--muted);">Logged in as</div>
+        <div id="connectUserBadge" style="font-size:15px;font-weight:800;color:var(--primary-dark);">Customer</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="logoutCustomer(false)">Logout</button>
+    </div>
+
+    <div style="height:1px;background:var(--border);margin:8px 0 10px;"></div>
+
+    <div style="font-size:16px;font-weight:800;color:var(--text);">Connect to a Business</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">
+      Enter the unique 8-character Store Code or scan the shop's QR code to browse products &amp; order.
+    </div>
+
+    <label>Store Code</label>
+    <input id="connectCodeInput" type="text" placeholder="e.g. BHVVXEGF" style="text-transform:uppercase;font-weight:700;letter-spacing:1.5px;" maxlength="120" />
+
+    <div class="row" style="margin-top:12px;">
+      <button id="connectBtn" class="btn btn-primary" style="flex:1;" onclick="connectToStore()">Open Store</button>
+      <button class="btn btn-light" onclick="triggerQrScan('connect')">&#128247; Scan QR</button>
+    </div>
+  </div>
+
+  <div id="recentStoresCard" class="card hidden">
+    <div style="font-size:14px;font-weight:700;color:var(--text);">Recent Stores</div>
+    <div id="recentStoresList"></div>
+  </div>
+
+  <div class="credit">BizHub Order &bull; Created by Riyan Biswas</div>
+</div>
+
+<!-- 4. MAIN CUSTOMER APP VIEW -->
+<div id="appView" class="app-shell hidden">
+
+  <!-- SHOP TAB: Search & Single-Line Horizontal Scroll Categories Locked on Top -->
+  <section id="tabShop" class="shop-pane">
+    <div class="shop-fixed-header">
+      <div id="storeClosedBanner" class="closed-banner hidden">
+        This store is currently CLOSED. You can browse items, and order once the shop reopens.
+      </div>
+
+      <div id="customerBlockedBanner" class="blocked-banner hidden">
+        <div>এই স্টোর থেকে আপনার নম্বরটি ব্লক করা হয়েছে। এখন অর্ডার করা যাবে না।</div>
+        <button type="button" class="blocked-call-btn" onclick="callStore()">&#128222; আনব্লক করতে স্টোরে কল করুন</button>
+      </div>
+
+      <div class="row" style="margin-bottom:7px;">
+        <input id="shopSearch" type="search" placeholder="Search products..." oninput="renderCatalog()" style="flex:1;padding:9px 12px;" />
+      </div>
+
+      <div id="categoryChips" class="chips"></div>
+    </div>
+
+    <div id="catalogList" class="catalog-scroll"></div>
+  </section>
+
+  <!-- CART & CHECKOUT TAB -->
+  <section id="tabCart" class="tab-scroll hidden">
+    <div id="cartEmptyBox" class="card empty-state">
+      Your cart is empty.<br/>Browse the <b>Shop</b> tab and add items to place an order.
+    </div>
+
+    <div id="cartContentBox" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:800;font-size:15px;">Cart Items</div>
+          <button class="btn btn-outline btn-sm" onclick="clearCart()">Clear Cart</button>
+        </div>
+        <div id="cartItemsList"></div>
+        <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <div style="font-weight:700;font-size:14px;">Total Payable</div>
+          <div id="cartTotalText" style="font-weight:800;font-size:18px;color:var(--primary-dark);">&#8377;0</div>
+        </div>
+      </div>
+
+      <!-- DELIVERY NOTE CARD (Between Cart Items & Delivery Details) -->
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:800;font-size:15px;">Delivery Note</div>
+          <span style="font-size:11.5px;font-weight:600;color:var(--muted);">Optional</span>
+        </div>
+        <textarea id="deliveryNoteInput" maxlength="400" placeholder="Add special instructions (e.g. alternate phone number, call before delivery, landmark, deliver after 5 PM)..."></textarea>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px;">Delivery Details</div>
+        <label>Your Name</label>
+        <input id="custName" type="text" placeholder="-" disabled />
+        <label>Shop / Sub-Distributor Name</label>
+        <input id="custShopName" type="text" placeholder="-" disabled />
+        <label>Mobile Number (Login ID)</label>
+        <input id="custPhone" type="tel" disabled />
+        <label>Delivery Address *</label>
+        <textarea id="custAddress" placeholder="House/Shop no, road, landmark, pincode"></textarea>
+
+        <label>Payment Method</label>
+        <div class="pay-choice">
+          <div id="payOptCod" class="pay-opt active" onclick="selectPaymentMethod('COD')">&#128181; Cash on Delivery</div>
+          <div id="payOptUpi" class="pay-opt" onclick="selectPaymentMethod('UPI')">&#128241; UPI Online</div>
+        </div>
+
+        <div id="upiPaymentBox" class="upi-box hidden">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);">Store UPI ID</div>
+          <div class="upi-id-row">
+            <div id="checkoutUpiId" style="font-weight:800;font-size:14px;color:var(--primary-dark);word-break:break-all;">Not set</div>
+            <button type="button" class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="copyStoreUpi()">Copy UPI</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="payViaUpiApp()">Pay Now via UPI App</button>
+
+          <label style="margin-top:12px;">Upload Payment Screenshot *</label>
+          <input id="upiProofFile" type="file" accept="image/*" onchange="previewUpiProof(this)" />
+          <img id="upiProofPreview" class="img-preview hidden" />
+          <div id="upiUploadStatus" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+        </div>
+
+        <div id="cartBlockedNotice" class="blocked-banner hidden" style="margin-top:12px;margin-bottom:0;">
+          <div>আপনার নম্বরটি এই স্টোর থেকে ব্লক করা হয়েছে। আনব্লক করতে স্টোরে কল করুন।</div>
+          <button type="button" class="blocked-call-btn" onclick="callStore()">&#128222; স্টোরে কল করুন</button>
+        </div>
+
+        <button id="placeOrderBtn" class="btn btn-green btn-block" style="margin-top:14px;padding:12px;font-size:14.5px;" onclick="placeOrder()">
+          Confirm &amp; Place Order
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY ORDERS TAB -->
+  <section id="tabOrders" class="tab-scroll hidden">
+    <div id="myOrdersList"></div>
+  </section>
+
+  <!-- STORE & ACCOUNT PROFILE TAB -->
+  <section id="tabStoreInfo" class="tab-scroll hidden">
+    <div class="card">
+      <div class="row" style="align-items:flex-start;">
+        <div style="display:flex;gap:12px;align-items:center;min-width:0;">
+          <div id="infoStoreLogo" class="store-logo-sm" style="width:54px;height:54px;background:#e6faf6;color:var(--primary-dark);font-size:20px;">ST</div>
+          <div style="min-width:0;">
+            <div id="infoStoreName" style="font-size:17px;font-weight:800;">Store Name</div>
+            <div id="infoStoreCategory" style="font-size:12px;color:var(--muted);margin-top:2px;">Category</div>
+            <div style="margin-top:5px;">
+              <span id="infoStoreStatus" class="badge b-open">Open Now</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;font-size:13px;line-height:1.7;">
+        <div><b>Store Code:</b> <span id="infoStoreCode" style="letter-spacing:1px;color:var(--primary-dark);font-weight:800;"></span></div>
+        <div><b>Phone:</b> <span id="infoStorePhone">-</span></div>
+        <div><b>UPI ID:</b> <span id="infoStoreUpi">-</span></div>
+        <div><b>Address:</b> <span id="infoStoreAddress">-</span></div>
+      </div>
+
+      <div class="row-wrap" style="margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="callStore()">&#128222; Call Store</button>
+        <button class="btn btn-light" style="flex:1;" onclick="shareConnectedStore()">Share Store</button>
+      </div>
+      <button class="btn btn-outline btn-block" style="margin-top:10px;" onclick="switchStoreView()">Switch to Another Business</button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div style="font-weight:800;font-size:15px;">My Account &amp; Security</div>
+        <span id="custStoreTrustBadge" class="badge b-pending">Unverified</span>
+      </div>
+
+      <div id="bioSettingRow" class="row" style="padding:8px 10px;background:#f0fdfa;border:1px solid #cceee9;border-radius:11px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--text);">Fingerprint Unlock</div>
+          <div id="bioSettingSub" style="font-size:11.5px;color:var(--muted);">Unlock quickly with device fingerprint</div>
+        </div>
+        <label class="switch">
+          <input id="bioToggleSwitch" type="checkbox" onchange="toggleBiometricSetting(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <label>Full Name</label>
+      <input id="profName" type="text" />
+      <label>Shop / Sub-Distributor Name</label>
+      <input id="profShopName" type="text" />
+      <label>Mobile Number (Login ID)</label>
+      <input id="profPhone" type="tel" disabled />
+      <label>Delivery Address</label>
+      <textarea id="profAddress"></textarea>
+      <label>Change Security PIN (leave blank to keep current)</label>
+      <input id="profNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="New 4-6 digit PIN" />
+      <button id="saveCustProfBtn" class="btn btn-primary btn-block" style="margin-top:12px;" onclick="saveCustomerProfile()">Save Account Details</button>
+      <button class="btn btn-red btn-block" style="margin-top:8px;" onclick="logoutCustomer(false)">Logout Account</button>
+    </div>
+
+    <div class="credit">BizHub Order &bull; Created by Riyan Biswas</div>
+  </section>
+</div>
+
+<!-- Floating Cart Bar -->
+<div id="floatCartBar" class="float-cart hidden" onclick="switchTab('cart')">
+  <div>
+    <div id="floatCartCount" style="font-size:12px;opacity:0.92;">0 items in cart</div>
+    <div id="floatCartTotal" style="font-size:16px;font-weight:800;">&#8377;0</div>
+  </div>
+  <div style="font-size:13.5px;font-weight:800;">View Cart &rarr;</div>
+</div>
+
+<!-- Fixed High-Visibility Colorful Bottom Navigation -->
+<nav id="bottomNav" class="bottom-nav hidden">
+  <div id="navShop" class="nav-item active" onclick="switchTab('shop')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M8.5 7.5V6a3.5 3.5 0 0 1 7 0v1.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M4.5 7.5h15l-1.1 12.1A2.2 2.2 0 0 1 16.2 21.6H7.8a2.2 2.2 0 0 1-2.2-2L4.5 7.5z" fill="#fb7185" stroke="#be123c" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M9.2 11.4a2.8 2.8 0 0 0 5.6 0" stroke="#fff7ed" stroke-width="2.1" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="nav-label">Shop</span>
+  </div>
+  <div id="navCart" class="nav-item" onclick="switchTab('cart')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M6.2 7h15.2l-1.65 7.2A2 2 0 0 1 17.8 15.7H9.3a2 2 0 0 1-1.95-1.6L6.2 7z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M2.2 3.8h3.1l1.1 4.2" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.8 10.5h7.6" stroke="#eff6ff" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="9.6" cy="19.6" r="2.1" fill="#f97316" stroke="#9a3412" stroke-width="1.2"/>
+        <circle cx="17.6" cy="19.6" r="2.1" fill="#f97316" stroke="#9a3412" stroke-width="1.2"/>
+      </svg>
+    </span>
+    <span id="navCartBadge" class="nav-badge hidden">0</span>
+    <span class="nav-label">Cart</span>
+  </div>
+  <div id="navOrders" class="nav-item" onclick="switchTab('orders')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.5L21 7.3L12 12.1L3 7.3L12 2.5Z" fill="#fcd34d" stroke="#92400e" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M3 7.3L12 12.1V21.5L3 16.7V7.3Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M21 7.3L12 12.1V21.5L21 16.7V7.3Z" fill="#d97706" stroke="#92400e" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M7.5 4.9L16.5 9.7" stroke="#fffbeb" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="nav-label">My Orders</span>
+  </div>
+  <div id="navStoreInfo" class="nav-item" onclick="switchTab('store')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="10" width="16" height="11" rx="1.5" fill="#fff7ed" stroke="#9a3412" stroke-width="1.4"/>
+        <path d="M3 9.5L5 4h14l2 5.5a2.5 2.5 0 0 1-4.5 1.5a2.5 2.5 0 0 1-4.5 0a2.5 2.5 0 0 1-4.5 0A2.5 2.5 0 0 1 3 9.5Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M8.5 4l-.7 5.5M15.5 4l.7 5.5" stroke="#ffffff" stroke-width="2"/>
+        <rect x="6.5" y="13.5" width="4.5" height="4.2" rx="0.8" fill="#38bdf8" stroke="#0369a1" stroke-width="1.15"/>
+        <path d="M13.5 21v-6a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v6" fill="#d97706" stroke="#78350f" stroke-width="1.25"/>
+      </svg>
+    </span>
+    <span class="nav-label">Store</span>
+  </div>
+</nav>
+
+<!-- PRODUCT PHOTO POPUP LIGHTBOX (Tap outside or press Back to close) -->
+<div id="productPhotoModal" class="photo-preview-backdrop hidden" onclick="if(event.target===this) closeProductPhoto()">
+  <div class="photo-preview-card">
+    <img id="productPhotoPreviewImg" class="photo-preview-img" src="" alt="" />
+    <div class="photo-preview-caption">
+      <div id="productPhotoPreviewName" class="photo-preview-name"></div>
+      <div id="productPhotoPreviewPrice" class="photo-preview-price"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WEB CAMERA + GALLERY/PDF QR SCANNER MODAL (Used only in PWA/Browser mode) -->
+<div id="webQrModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeWebQrScanner()">
+  <div class="qr-modal-box">
+    <div style="font-size:16px;font-weight:800;color:var(--primary-dark);">Scan Store QR Code</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px;">Point camera at QR code or upload image / PDF</div>
+    <div id="webQrReader"></div>
+    <div id="webQrStatus" class="qr-status-msg"></div>
+    <input id="webQrFileInput" type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="handleWebQrFile(this)" />
+    <div class="qr-modal-actions">
+      <button id="webQrUploadBtn" type="button" class="qr-upload-btn" onclick="triggerWebQrFilePick()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        Upload Gallery / PDF
+      </button>
+      <button type="button" class="btn btn-outline btn-block" onclick="closeWebQrScanner()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODERN SOFT-RED LOGOUT CONFIRMATION MODAL -->
+<div id="logoutConfirmModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('logoutConfirmModal')">
+  <div class="logout-modal-box">
+    <div class="logout-icon-circle">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+    </div>
+    <div class="logout-title">Logout Account?</div>
+    <div id="logoutUserPill" class="logout-user-pill hidden"></div>
+    <div class="logout-desc">
+      Are you sure you want to log out from your BizHub Order account?
+    </div>
+    <div class="logout-btn-row">
+      <button class="logout-btn-cancel" onclick="closeModal('logoutConfirmModal')">Cancel</button>
+      <button class="logout-btn-confirm" onclick="confirmLogoutNow()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        Logout
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- UPDATE MODAL 1: NEW UPDATE AVAILABLE (APK ONLY) -->
+<div id="updateAvailableModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('updateAvailableModal')">
+  <div class="upd-modal-box">
+    <div class="upd-icon-circle">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="2" width="12" height="20" rx="2.5" ry="2.5"/>
+        <path d="M12 7v6"/>
+        <path d="M9.5 11.5L12 14l2.5-2.5"/>
+        <line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/>
+      </svg>
+    </div>
+    <div class="upd-title">New Update Available</div>
+    <div id="updVerPill" class="upd-ver-pill">v1.0.0 &rarr; v1.0.1</div>
+    <div id="updNotesText" class="upd-desc">
+      A new signed BizHub Order release is ready. Download the APK to update smoothly.
+    </div>
+    <div class="upd-btn-row">
+      <button class="upd-btn-later" onclick="closeModal('updateAvailableModal')">Later</button>
+      <button class="upd-btn-primary" onclick="startAppUpdateDownload()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- UPDATE MODAL 2: DOWNLOADING PROGRESS (APK ONLY) -->
+<div id="updateProgressModal" class="modal-backdrop hidden">
+  <div class="upd-modal-box">
+    <div id="updProgressTitle" class="upd-title" style="font-size:18px;">Downloading Update</div>
+    <div id="updPctBig" class="upd-pct-big">0%</div>
+    <div class="upd-bar-track">
+      <div id="updBarFill" class="upd-bar-fill"></div>
+    </div>
+    <div id="updStatusTxt" class="upd-status-txt">Connecting...</div>
+    <button class="upd-btn-bg" onclick="moveUpdateToBackground()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+      Background Download
+    </button>
+  </div>
+</div>
+
+<!-- UPDATE MODAL 3: UPDATE READY TO INSTALL (APK ONLY) -->
+<div id="updateReadyModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('updateReadyModal')">
+  <div class="upd-modal-box">
+    <div class="upd-icon-circle upd-icon-ready">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" fill="#10b981"/>
+        <path d="M8 12.4l2.7 2.7 5.5-5.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="upd-title">Update Ready to Install</div>
+    <div id="updReadyDesc" class="upd-desc">
+      New version has been downloaded. Tap Install Now to update smoothly.
+    </div>
+    <div class="upd-btn-row">
+      <button class="upd-btn-later" onclick="closeModal('updateReadyModal')">Later</button>
+      <button class="upd-btn-primary upd-btn-install" onclick="triggerApkInstall()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Install Now
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Version Info Expanded Modal -->
+<div id="versionInfoModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('versionInfoModal')">
+  <div class="ver-modal-box">
+    <div class="ver-badge-wrap">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2l2.39 1.6 2.86-.24 1.15 2.63 2.63 1.15-.24 2.86L22.4 12l-1.6 2.39.24 2.86-2.63 1.15-1.15 2.63-2.86-.24L12 22.4l-2.39-1.6-2.86.24-1.15-2.63-2.63-1.15.24-2.86L1.6 12l1.6-2.39-.24-2.86 2.63-1.15 1.15-2.63 2.86.24L12 2z" fill="#10b981"/>
+        <path d="M8.5 12.3l2.3 2.3 4.8-4.8" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="ver-app-title">BizHub Order</div>
+    <div id="modalVerLine" class="ver-num-line">Version 1.0.0 (Build 1)</div>
+    <div class="ver-desc">
+      Multi-Business Customer &amp; Sub-Distributor Ordering App.<br/>
+      Secure PIN &amp; Fingerprint login, Store Code/QR connect, live stock catalog, UPI &amp; COD payments, and real-time order tracking.
+    </div>
+
+    <div class="ver-divider"></div>
+
+    <div class="ver-section-lbl">Developed by</div>
+    <div class="ver-dev-name">Riyan Biswas (রিয়ান বিশ্বাস)</div>
+
+    <div class="ver-divider"></div>
+
+    <div class="ver-section-lbl">Created on</div>
+    <div class="ver-created-date">23 Dec, 2026</div>
+
+    <div class="ver-close-row">
+      <button class="ver-close-btn" onclick="closeModal('versionInfoModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fallback In-App Toast -->
+<div id="webToast" class="web-toast hidden"></div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyCGviXwiHn5KFclk0OpFkSD1MtqXp6xxYw",
+    authDomain: "bizhub-orders.firebaseapp.com",
+    projectId: "bizhub-orders",
+    storageBucket: "bizhub-orders.firebasestorage.app",
+    messagingSenderId: "566477152027",
+    appId: "1:566477152027:web:249acc9b29a3666ff4fdbe"
+  };
+
+  const CLOUDINARY_CLOUD_NAME = "ll7lkocn";
+  const CLOUDINARY_UPLOAD_PRESET = "bizhub_upload";
+  const OUT_OF_STOCK_KEY = "__OUT_OF_STOCK__";
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const isAndroidApk = Boolean(window.AndroidBridge);
+  let webVersionInfo = { versionName: "1.0.0", versionCode: "1" };
+  let deferredPwaPrompt = null;
+  let webQrScannerInstance = null;
+  let isDecodingWebQrFile = false;
+
+  let currentCustomerPhone = localStorage.getItem("bizhub_cust_phone_id") || "";
+  let currentCustomer = null;
+  let currentStoreCode = localStorage.getItem("bizhub_order_store_code") || "";
+  let currentStore = null;
+  let storeCustomerStatus = { verified: false, blocked: false, status: "unverified" };
+  let products = [];
+  let myOrders = [];
+  let cart = {};
+  let selectedCategory = "All";
+  let selectedPayment = "COD";
+  let activeTab = "shop";
+  let isUnlocked = false;
+  let qrScanTarget = "connect";
+  let unsubStore = null;
+  let unsubProducts = null;
+  let unsubOrders = null;
+  let unsubStoreCustomer = null;
+  let isRefreshingStore = false;
+  let isPlacingOrder = false;
+  let isGeneratingInvoice = false;
+  let activeInvoiceBtnId = "";
+  let webToastTimer = null;
+
+  // In-app Update State (APK only)
+  let updateState = {
+    status: "idle",
+    currentVersion: "",
+    latestVersion: "",
+    releaseNotes: "",
+    downloadUrl: "",
+    percent: 0,
+    background: false
+  };
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizePhone(val) {
+    return String(val || "").replace(/\D/g, "").slice(-10);
+  }
+
+  function parseStoreCustomerDoc(docData) {
+    if (!docData) return { verified: false, blocked: false, status: "unverified" };
+    const isBlocked = Boolean(docData.blocked === true || docData.status === "blocked");
+    const isVerified = !isBlocked && Boolean(docData.verified === true || docData.status === "verified");
+    return {
+      verified: isVerified,
+      blocked: isBlocked,
+      status: isBlocked ? "blocked" : (isVerified ? "verified" : "unverified")
+    };
+  }
+
+  function renderStoreCustomerStatusUI() {
+    const isBlocked = Boolean(storeCustomerStatus.blocked);
+    const isVerified = Boolean(storeCustomerStatus.verified);
+
+    const shopBanner = document.getElementById("customerBlockedBanner");
+    if (shopBanner) shopBanner.classList.toggle("hidden", !isBlocked);
+
+    const cartBanner = document.getElementById("cartBlockedNotice");
+    if (cartBanner) cartBanner.classList.toggle("hidden", !isBlocked);
+
+    const placeBtn = document.getElementById("placeOrderBtn");
+    if (placeBtn && !isPlacingOrder) {
+      placeBtn.disabled = isBlocked;
+      placeBtn.textContent = isBlocked ? "Blocked by Store" : "Confirm & Place Order";
+    }
+
+    const trustBadge = document.getElementById("custStoreTrustBadge");
+    if (trustBadge) {
+      if (isBlocked) {
+        trustBadge.textContent = "Blocked by Store";
+        trustBadge.className = "badge b-closed";
+      } else if (isVerified) {
+        trustBadge.innerHTML = "Verified Customer &#10004;";
+        trustBadge.className = "badge b-open";
+      } else {
+        trustBadge.textContent = "Unverified";
+        trustBadge.className = "badge b-pending";
+      }
+    }
+  }
+
+  /* Universal Store Code Extractor:
+     Works for Universal Web App QR URLs (?store=CODE, ?storeCode=CODE, ?code=CODE, #store=CODE)
+     as well as plain Store Codes (BHVVXEGF) in both APK and Web App. */
+  function extractStoreCode(rawText) {
+    let raw = String(rawText || "").trim();
+    if (!raw) return "";
+
+    const looksLikeUrl =
+      /^https?:\/\//i.test(raw) ||
+      raw.includes("://") ||
+      /[?&](store|storecode|code)=/i.test(raw);
+
+    if (looksLikeUrl) {
+      try {
+        const urlStr = /^https?:\/\//i.test(raw) ? raw : ("https://" + raw.replace(/^\/+/, ""));
+        const u = new URL(urlStr);
+        for (const [k, v] of u.searchParams.entries()) {
+          const lk = k.toLowerCase();
+          if ((lk === "store" || lk === "storecode" || lk === "code") && v.trim()) {
+            return v.trim().toUpperCase();
+          }
+        }
+        if (u.hash) {
+          const hashMatch = u.hash.match(/(?:store|storecode|code)=([A-Za-z0-9_-]+)/i);
+          if (hashMatch && hashMatch[1]) {
+            return hashMatch[1].trim().toUpperCase();
+          }
+        }
+      } catch {}
+      return "";
+    }
+
+    const labelMatch = raw.match(/(?:store\s*code|store|code)\s*[:=]\s*([A-Za-z0-9_-]+)/i);
+    if (labelMatch && labelMatch[1]) {
+      return labelMatch[1].trim().toUpperCase();
+    }
+
+    return raw.trim().toUpperCase();
+  }
+
+  function formatBytesMB(bytes) {
+    if (!bytes || bytes <= 0) return "";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function formatDateOnly(ts) {
+    if (!ts) return "";
+    let d = null;
+    if (typeof ts.toDate === "function") {
+      d = ts.toDate();
+    } else if (ts instanceof Date) {
+      d = ts;
+    } else if (typeof ts === "number" || typeof ts === "string") {
+      d = new Date(ts);
+    } else if (typeof ts.seconds === "number") {
+      d = new Date(ts.seconds * 1000);
+    }
+    if (!d || isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === "true") {
+          resolve();
+        } else {
+          existing.addEventListener("load", () => resolve(), { once: true });
+          existing.addEventListener("error", () => reject(new Error("Script load failed")), { once: true });
+        }
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = "true";
+        resolve();
+      };
+      s.onerror = () => reject(new Error("Unable to load required module"));
+      document.head.appendChild(s);
+    });
+  }
+
+  function toast(msg) {
+    const text = String(msg ?? "");
+    if (window.AndroidBridge && window.AndroidBridge.showToast) {
+      window.AndroidBridge.showToast(text);
+    } else {
+      const el = document.getElementById("webToast");
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove("hidden");
+      clearTimeout(webToastTimer);
+      webToastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+  }
+
+  function isBioSupported() {
+    return Boolean(window.AndroidBridge && window.AndroidBridge.isBiometricAvailable && window.AndroidBridge.isBiometricAvailable());
+  }
+
+  function isBioEnabled() {
+    return localStorage.getItem("bizhub_order_bio_enabled") !== "false";
+  }
+
+  /* ---------------- PRODUCT PHOTO POPUP PREVIEW ---------------- */
+  function openProductPhoto(prodId) {
+    const p = products.find(x => x.id === prodId);
+    if (!p || !p.imageUrl) return;
+    const imgEl = document.getElementById("productPhotoPreviewImg");
+    const nameEl = document.getElementById("productPhotoPreviewName");
+    const priceEl = document.getElementById("productPhotoPreviewPrice");
+    if (!imgEl) return;
+    imgEl.src = p.imageUrl;
+    imgEl.alt = p.name || "";
+    if (nameEl) nameEl.textContent = p.name || "";
+    if (priceEl) priceEl.textContent = `₹${Number(p.price || 0)} / ${p.unit || "pcs"}`;
+    document.getElementById("productPhotoModal").classList.remove("hidden");
+  }
+
+  function closeProductPhoto() {
+    const modal = document.getElementById("productPhotoModal");
+    if (modal) modal.classList.add("hidden");
+    const imgEl = document.getElementById("productPhotoPreviewImg");
+    if (imgEl) imgEl.src = "";
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("productPhotoModal").classList.contains("hidden")) {
+      closeProductPhoto();
+    }
+  });
+
+  /* ---------------- PWA SETUP (WEB ONLY - ZERO IMPACT ON APK) ---------------- */
+  function initPwaMode() {
+    if (!isAndroidApk) {
+      const updRow = document.getElementById("menuUpdateRow");
+      const updDiv = document.getElementById("menuUpdateDivider");
+      if (updRow) updRow.classList.add("hidden");
+      if (updDiv) updDiv.classList.add("hidden");
+    }
+
+    if (!isAndroidApk && (location.protocol === "https:" || location.protocol === "http:")) {
+      fetch("./version.json?t=" + Date.now(), { cache: "no-store" })
+        .then(r => (r.ok ? r.json() : null))
+        .then(info => {
+          if (info && info.versionName) {
+            webVersionInfo = {
+              versionName: String(info.versionName),
+              versionCode: String(info.versionCode || "1")
+            };
+            refreshVersionLabels();
+          }
+        })
+        .catch(() => {});
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        if (!isStandalone && sessionStorage.getItem("bizhub_pwa_banner_dismissed") !== "1") {
+          document.getElementById("pwaInstallBanner").classList.remove("hidden");
+        }
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPwaPrompt = null;
+        document.getElementById("pwaInstallBanner").classList.add("hidden");
+        toast("BizHub Order installed!");
+      });
+
+      try {
+        const urlStore = extractStoreCode(location.href);
+        if (urlStore) {
+          currentStoreCode = urlStore;
+          localStorage.setItem("bizhub_order_store_code", urlStore);
+          const regInput = document.getElementById("regStoreCode");
+          const connInput = document.getElementById("connectCodeInput");
+          if (regInput) regInput.value = urlStore;
+          if (connInput) connInput.value = urlStore;
+        }
+      } catch {}
+    }
+  }
+
+  async function installPwaApp() {
+    if (!deferredPwaPrompt) {
+      toast("Tap browser menu → Add to Home Screen / Install App");
+      return;
+    }
+    deferredPwaPrompt.prompt();
+    try {
+      await deferredPwaPrompt.userChoice;
+    } catch {}
+    deferredPwaPrompt = null;
+    document.getElementById("pwaInstallBanner").classList.add("hidden");
+  }
+
+  function dismissPwaBanner() {
+    sessionStorage.setItem("bizhub_pwa_banner_dismissed", "1");
+    document.getElementById("pwaInstallBanner").classList.add("hidden");
+  }
+
+  function refreshVersionLabels() {
+    const vName = (window.AndroidBridge && window.AndroidBridge.getAppVersion)
+      ? window.AndroidBridge.getAppVersion()
+      : webVersionInfo.versionName;
+    const vCode = (window.AndroidBridge && window.AndroidBridge.getAppVersionCode)
+      ? window.AndroidBridge.getAppVersionCode()
+      : webVersionInfo.versionCode;
+    const suffix = isAndroidApk ? "" : " • Web App";
+    document.getElementById("menuVerLine").textContent = `v${vName} (Build ${vCode})${suffix}`;
+    document.getElementById("modalVerLine").textContent = `Version ${vName} (Build ${vCode})${suffix}`;
+  }
+
+  function toggleTopMenu() {
+    const dd = document.getElementById("topMenuDropdown");
+    const bd = document.getElementById("menuBackdrop");
+    if (!dd.classList.contains("hidden")) {
+      closeTopMenu();
+    } else {
+      refreshVersionLabels();
+      syncUpdateMenuVisuals();
+      bd.classList.remove("hidden");
+      dd.classList.remove("hidden");
+    }
+  }
+
+  function closeTopMenu() {
+    document.getElementById("topMenuDropdown").classList.add("hidden");
+    document.getElementById("menuBackdrop").classList.add("hidden");
+  }
+
+  /* ---------------- CUSTOM UPDATE UI & BACKGROUND PROGRESS (APK ONLY) ---------------- */
+  function syncUpdateMenuVisuals() {
+    if (!isAndroidApk) return;
+    const isDl = updateState.status === "downloading";
+    const isReady = updateState.status === "ready";
+
+    document.getElementById("menuUpdateNormal").classList.toggle("hidden", isDl || isReady);
+    document.getElementById("menuUpdateDownloading").classList.toggle("hidden", !isDl);
+    document.getElementById("menuUpdateReady").classList.toggle("hidden", !isReady);
+
+    const svgRing = document.getElementById("menuProgressSvg");
+    const ringFill = document.getElementById("menuProgressFill");
+    const readyDot = document.getElementById("menuReadyDot");
+
+    if (isDl) {
+      svgRing.classList.remove("hidden");
+      readyDot.classList.add("hidden");
+      const pct = Math.max(2, Math.min(100, updateState.percent || 0));
+      ringFill.style.strokeDashoffset = String(100 - pct);
+      document.getElementById("menuUpdPct").textContent = `${updateState.percent || 0}%`;
+      document.getElementById("menuUpdBar").style.width = `${updateState.percent || 0}%`;
+    } else {
+      svgRing.classList.add("hidden");
+      readyDot.classList.toggle("hidden", !isReady);
+    }
+
+    if (isReady) {
+      document.getElementById("menuUpdReadySub").textContent = `Tap to install v${updateState.latestVersion}`;
+    }
+  }
+
+  function handleUpdateMenuClick() {
+    closeTopMenu();
+    if (!isAndroidApk) return;
+    if (updateState.status === "downloading") {
+      updateState.background = false;
+      document.getElementById("updateProgressModal").classList.remove("hidden");
+      return;
+    }
+    if (updateState.status === "ready") {
+      document.getElementById("updateReadyModal").classList.remove("hidden");
+      return;
+    }
+    if (window.AndroidBridge && window.AndroidBridge.checkForUpdates) {
+      toast("Checking for updates...");
+      window.AndroidBridge.checkForUpdates();
+    }
+  }
+
+  window.onUpdateAvailable = function(jsonStr) {
+    try {
+      const info = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
+      if (updateState.status === "downloading") return;
+
+      updateState.status = "available";
+      updateState.currentVersion = info.currentVersion || "1.0.0";
+      updateState.latestVersion = info.latestVersion || "";
+      updateState.releaseNotes = (info.releaseNotes || "").trim();
+      updateState.downloadUrl = info.downloadUrl || "";
+      updateState.percent = 0;
+
+      document.getElementById("updVerPill").innerHTML = `v${esc(updateState.currentVersion)} &rarr; v${esc(updateState.latestVersion)}`;
+      document.getElementById("updNotesText").textContent =
+        updateState.releaseNotes ||
+        `BizHub Order release v${updateState.latestVersion} (Signed with Permanent Keystore) is ready. Download the APK to update smoothly.`;
+
+      syncUpdateMenuVisuals();
+      document.getElementById("updateAvailableModal").classList.remove("hidden");
+    } catch (e) {
+      toast("Update info error: " + e.message);
+    }
+  };
+
+  window.onUpdateUpToDate = function(ver) {
+    toast(`You are on the latest version (v${ver})`);
+  };
+
+  function startAppUpdateDownload() {
+    if (!updateState.downloadUrl) {
+      toast("Download link not available");
+      return;
+    }
+    closeModal("updateAvailableModal");
+    updateState.status = "downloading";
+    updateState.percent = 0;
+    updateState.background = false;
+
+    document.getElementById("updProgressTitle").textContent = `Downloading Update v${updateState.latestVersion}`;
+    document.getElementById("updPctBig").textContent = "0%";
+    document.getElementById("updBarFill").style.width = "0%";
+    document.getElementById("updStatusTxt").textContent = "Connecting...";
+    document.getElementById("updateProgressModal").classList.remove("hidden");
+    syncUpdateMenuVisuals();
+
+    if (window.AndroidBridge && window.AndroidBridge.startUpdateDownload) {
+      window.AndroidBridge.startUpdateDownload(updateState.downloadUrl, updateState.latestVersion);
+    }
+  }
+
+  function moveUpdateToBackground() {
+    updateState.background = true;
+    closeModal("updateProgressModal");
+    syncUpdateMenuVisuals();
+    toast("Downloading update in background...");
+  }
+
+  window.onUpdateProgress = function(percent, downloadedBytes, totalBytes) {
+    updateState.status = "downloading";
+    updateState.percent = Number(percent || 0);
+
+    document.getElementById("updPctBig").textContent = `${updateState.percent}%`;
+    document.getElementById("updBarFill").style.width = `${updateState.percent}%`;
+    if (totalBytes > 0) {
+      document.getElementById("updStatusTxt").textContent =
+        `${formatBytesMB(downloadedBytes)} / ${formatBytesMB(totalBytes)}`;
+    } else if (downloadedBytes > 0) {
+      document.getElementById("updStatusTxt").textContent =
+        `Downloaded ${formatBytesMB(downloadedBytes)}`;
+    } else {
+      document.getElementById("updStatusTxt").textContent = "Downloading...";
+    }
+
+    syncUpdateMenuVisuals();
+  };
+
+  window.onUpdateReady = function(versionName) {
+    updateState.status = "ready";
+    updateState.percent = 100;
+    updateState.background = false;
+    if (versionName) updateState.latestVersion = versionName;
+
+    closeModal("updateProgressModal");
+    closeTopMenu();
+    syncUpdateMenuVisuals();
+
+    document.getElementById("updReadyDesc").textContent =
+      `Version ${updateState.latestVersion} has been downloaded. Tap Install Now to update smoothly.`;
+    document.getElementById("updateReadyModal").classList.remove("hidden");
+  };
+
+  window.onUpdateError = function(msg) {
+    updateState.status = "available";
+    updateState.background = false;
+    closeModal("updateProgressModal");
+    syncUpdateMenuVisuals();
+    toast("Update download failed: " + (msg || "Please try again"));
+  };
+
+  function triggerApkInstall() {
+    if (window.AndroidBridge && window.AndroidBridge.installDownloadedUpdate) {
+      window.AndroidBridge.installDownloadedUpdate();
+    } else {
+      toast("Installer is available inside Android app");
+    }
+  }
+
+  async function handleClearCache() {
+    closeTopMenu();
+    if (window.AndroidBridge && window.AndroidBridge.clearAppCache) {
+      window.AndroidBridge.clearAppCache();
+    } else {
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        toast("Temporary cache cleared");
+        if (currentStoreCode && isUnlocked) {
+          refreshStoreData(false);
+        }
+      } catch {
+        toast("Temporary cache cleared");
+      }
+    }
+  }
+
+  function openVersionInfoModal() {
+    closeTopMenu();
+    refreshVersionLabels();
+    document.getElementById("versionInfoModal").classList.remove("hidden");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add("hidden");
+  }
+
+  window.handleAndroidBack = function() {
+    if (!document.getElementById("productPhotoModal").classList.contains("hidden")) {
+      closeProductPhoto();
+      return "true";
+    }
+    if (!document.getElementById("topMenuDropdown").classList.contains("hidden")) {
+      closeTopMenu();
+      return "true";
+    }
+    if (!document.getElementById("webQrModal").classList.contains("hidden")) {
+      closeWebQrScanner();
+      return "true";
+    }
+    if (!document.getElementById("logoutConfirmModal").classList.contains("hidden")) {
+      closeModal("logoutConfirmModal");
+      return "true";
+    }
+    if (!document.getElementById("updateProgressModal").classList.contains("hidden")) {
+      moveUpdateToBackground();
+      return "true";
+    }
+    if (!document.getElementById("updateAvailableModal").classList.contains("hidden")) {
+      closeModal("updateAvailableModal");
+      return "true";
+    }
+    if (!document.getElementById("updateReadyModal").classList.contains("hidden")) {
+      closeModal("updateReadyModal");
+      return "true";
+    }
+    if (!document.getElementById("versionInfoModal").classList.contains("hidden")) {
+      closeModal("versionInfoModal");
+      return "true";
+    }
+    if (!document.getElementById("appView").classList.contains("hidden") && activeTab !== "shop") {
+      switchTab("shop");
+      return "true";
+    }
+    return "false";
+  };
+
+  function showOnlyScreen(screenId) {
+    ["authView", "lockView", "connectView", "appView"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== screenId);
+    });
+    const inApp = screenId === "appView";
+    document.getElementById("bottomNav").classList.toggle("hidden", !inApp);
+    document.getElementById("topRefreshBtn").classList.toggle("hidden", !inApp);
+    if (!inApp) {
+      document.getElementById("floatCartBar").classList.add("hidden");
+    }
+  }
+
+  /* ---------------- AUTH & BIOMETRIC LOCK ---------------- */
+  function switchAuthTab(tab) {
+    document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
+    document.getElementById("tabRegBtn").classList.toggle("active", tab === "register");
+    document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
+    document.getElementById("registerForm").classList.toggle("hidden", tab !== "register");
+  }
+
+  async function registerCustomer() {
+    const name = document.getElementById("regName").value.trim();
+    const shopName = document.getElementById("regShopName").value.trim();
+    const phone = normalizePhone(document.getElementById("regPhone").value);
+    const address = document.getElementById("regAddress").value.trim();
+    const pin = document.getElementById("regPin").value.trim();
+    const initStoreCode = extractStoreCode(document.getElementById("regStoreCode").value);
+
+    if (!name || phone.length < 10 || !address || pin.length < 4) {
+      toast("Fill Name, 10-digit Mobile, Address & min 4-digit PIN");
+      return;
+    }
+
+    const btn = document.getElementById("regSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Creating Account...";
+
+    try {
+      const ref = db.collection("customers").doc(phone);
+      const existing = await ref.get();
+      if (existing.exists) {
+        toast("Mobile number already registered. Please Login.");
+        switchAuthTab("login");
+        document.getElementById("loginPhone").value = phone;
+        return;
+      }
+
+      const customerData = {
+        name,
+        shopName,
+        phone,
+        address,
+        pin,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await ref.set(customerData);
+
+      currentCustomerPhone = phone;
+      currentCustomer = { name, shopName, phone, address, pin };
+      cacheCustomerLocally(currentCustomer);
+      localStorage.setItem("bizhub_cust_phone_id", phone);
+      if (localStorage.getItem("bizhub_order_bio_enabled") === null) {
+        localStorage.setItem("bizhub_order_bio_enabled", "true");
+      }
+      isUnlocked = true;
+      toast("Registration successful!");
+
+      if (initStoreCode) {
+        await connectToStore(initStoreCode);
+      } else {
+        enterAfterUnlock();
+      }
+    } catch (e) {
+      toast("Registration failed: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Register & Continue";
+    }
+  }
+
+  async function loginCustomer() {
+    const phone = normalizePhone(document.getElementById("loginPhone").value);
+    const pin = document.getElementById("loginPin").value.trim();
+    if (phone.length < 10 || !pin) {
+      toast("Enter 10-digit Mobile Number and PIN");
+      return;
+    }
+
+    const btn = document.getElementById("loginSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Verifying...";
+
+    try {
+      const snap = await db.collection("customers").doc(phone).get();
+      if (!snap.exists) {
+        toast("Account not found. Please register first.");
+        return;
+      }
+      const data = snap.data();
+      if (String(data.pin) !== pin) {
+        toast("Incorrect Security PIN");
+        return;
+      }
+
+      currentCustomerPhone = phone;
+      currentCustomer = data;
+      cacheCustomerLocally(data);
+      localStorage.setItem("bizhub_cust_phone_id", phone);
+      if (localStorage.getItem("bizhub_order_bio_enabled") === null) {
+        localStorage.setItem("bizhub_order_bio_enabled", "true");
+      }
+      isUnlocked = true;
+      toast("Welcome, " + (data.name || "Customer") + "!");
+      enterAfterUnlock();
+    } catch (e) {
+      toast("Login error: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Login to Account";
+    }
+  }
+
+  function cacheCustomerLocally(c) {
+    if (!c) return;
+    localStorage.setItem("bizhub_cust_cache", JSON.stringify({
+      name: c.name || "",
+      shopName: c.shopName || "",
+      phone: c.phone || "",
+      address: c.address || "",
+      pin: String(c.pin || "")
+    }));
+  }
+
+  function loadCachedCustomer() {
+    try {
+      return JSON.parse(localStorage.getItem("bizhub_cust_cache") || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function openLockScreen() {
+    const cached = loadCachedCustomer() || { name: "Customer", phone: currentCustomerPhone };
+    currentCustomer = cached;
+    document.getElementById("lockAvatar").textContent = (cached.name || "BH").slice(0, 2).toUpperCase();
+    document.getElementById("lockName").textContent = cached.name || "Welcome Back";
+    document.getElementById("lockPhoneText").textContent = (cached.shopName ? cached.shopName + " • " : "") + (cached.phone || currentCustomerPhone);
+    document.getElementById("unlockPinInput").value = "";
+
+    const bioAvailable = isBioSupported() && isBioEnabled();
+    document.getElementById("fingerprintBlock").classList.toggle("hidden", !bioAvailable);
+
+    showOnlyScreen("lockView");
+
+    db.collection("customers").doc(currentCustomerPhone).get().then(snap => {
+      if (snap.exists) {
+        currentCustomer = snap.data();
+        cacheCustomerLocally(currentCustomer);
+        document.getElementById("lockName").textContent = currentCustomer.name || "Welcome Back";
+      }
+    }).catch(() => {});
+
+    if (bioAvailable) {
+      setTimeout(() => {
+        if (!isUnlocked && !document.getElementById("lockView").classList.contains("hidden")) {
+          triggerFingerprintUnlock();
+        }
+      }, 350);
+    }
+  }
+
+  function triggerFingerprintUnlock() {
+    if (!isBioSupported()) {
+      toast("Fingerprint not available on this device. Use PIN.");
+      return;
+    }
+    window.AndroidBridge.authenticateBiometric(
+      "Unlock BizHub Order",
+      "Verify fingerprint for " + (currentCustomer?.name || currentCustomerPhone)
+    );
+  }
+
+  window.onBiometricResult = function(success, errMsg) {
+    if (success) {
+      isUnlocked = true;
+      enterAfterUnlock();
+    } else if (errMsg && !String(errMsg).toLowerCase().includes("use pin") && !String(errMsg).toLowerCase().includes("cancel")) {
+      toast(errMsg);
+    }
+  };
+
+  async function unlockWithPin() {
+    const enteredPin = document.getElementById("unlockPinInput").value.trim();
+    if (!enteredPin) {
+      toast("Enter your Security PIN");
+      return;
+    }
+
+    const btn = document.getElementById("unlockPinBtn");
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+
+    try {
+      let validPin = currentCustomer?.pin ? String(currentCustomer.pin) : "";
+      try {
+        const snap = await db.collection("customers").doc(currentCustomerPhone).get();
+        if (snap.exists) {
+          currentCustomer = snap.data();
+          cacheCustomerLocally(currentCustomer);
+          validPin = String(currentCustomer.pin || "");
+        }
+      } catch {}
+
+      if (validPin && enteredPin === validPin) {
+        isUnlocked = true;
+        enterAfterUnlock();
+      } else {
+        toast("Incorrect PIN");
+        document.getElementById("unlockPinInput").value = "";
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Unlock App";
+    }
+  }
+
+  function enterAfterUnlock() {
+    fillCustomerFields();
+    updateBiometricToggleUI();
+    if (currentStoreCode) {
+      startStoreSession(currentStoreCode);
+    } else {
+      openConnectView();
+    }
+  }
+
+  function openConnectView() {
+    if (unsubStore) unsubStore();
+    if (unsubProducts) unsubProducts();
+    if (unsubOrders) unsubOrders();
+    if (unsubStoreCustomer) unsubStoreCustomer();
+    storeCustomerStatus = { verified: false, blocked: false, status: "unverified" };
+    renderStoreCustomerStatusUI();
+    document.getElementById("topTitle").textContent = "BizHub Order";
+    document.getElementById("topSub").textContent = currentCustomer?.name ? ("Hi, " + currentCustomer.name) : "Connect to any store";
+    document.getElementById("topLogo").innerHTML = "BO";
+    document.getElementById("connectUserBadge").textContent =
+      (currentCustomer?.name || "Customer") + (currentCustomer?.phone ? ` (${currentCustomer.phone})` : "");
+    renderRecentStores();
+    showOnlyScreen("connectView");
+  }
+
+  function openLogoutConfirmModal() {
+    const pill = document.getElementById("logoutUserPill");
+    const label = [currentCustomer?.name, currentCustomer?.phone || currentCustomerPhone].filter(Boolean).join(" • ");
+    if (label) {
+      pill.textContent = label;
+      pill.classList.remove("hidden");
+    } else {
+      pill.classList.add("hidden");
+    }
+    document.getElementById("logoutConfirmModal").classList.remove("hidden");
+  }
+
+  function confirmLogoutNow() {
+    closeModal("logoutConfirmModal");
+    logoutCustomer(true);
+  }
+
+  function logoutCustomer(skipConfirm) {
+    if (!skipConfirm) {
+      openLogoutConfirmModal();
+      return;
+    }
+    if (unsubStore) unsubStore();
+    if (unsubProducts) unsubProducts();
+    if (unsubOrders) unsubOrders();
+    if (unsubStoreCustomer) unsubStoreCustomer();
+    localStorage.removeItem("bizhub_cust_phone_id");
+    localStorage.removeItem("bizhub_cust_cache");
+    localStorage.removeItem("bizhub_order_store_code");
+    currentCustomerPhone = "";
+    currentCustomer = null;
+    currentStoreCode = "";
+    currentStore = null;
+    storeCustomerStatus = { verified: false, blocked: false, status: "unverified" };
+    products = [];
+    myOrders = [];
+    cart = {};
+    isUnlocked = false;
+    renderStoreCustomerStatusUI();
+    document.getElementById("topTitle").textContent = "BizHub Order";
+    document.getElementById("topSub").textContent = "Customer & Sub-Distributor Portal";
+    document.getElementById("topLogo").innerHTML = "BO";
+    showOnlyScreen("authView");
+  }
+
+  function fillCustomerFields() {
+    if (!currentCustomer) return;
+    const loginPhone = normalizePhone(currentCustomer.phone || currentCustomerPhone);
+    document.getElementById("custName").value = currentCustomer.name || "";
+    document.getElementById("custShopName").value = currentCustomer.shopName || "";
+    document.getElementById("custPhone").value = loginPhone;
+    document.getElementById("custAddress").value = currentCustomer.address || "";
+
+    document.getElementById("profName").value = currentCustomer.name || "";
+    document.getElementById("profShopName").value = currentCustomer.shopName || "";
+    document.getElementById("profPhone").value = loginPhone;
+    document.getElementById("profAddress").value = currentCustomer.address || "";
+    document.getElementById("profNewPin").value = "";
+  }
+
+  function updateBiometricToggleUI() {
+    const supported = isBioSupported();
+    const row = document.getElementById("bioSettingRow");
+    const sw = document.getElementById("bioToggleSwitch");
+    const sub = document.getElementById("bioSettingSub");
+    if (!isAndroidApk) {
+      row.classList.add("hidden");
+      return;
+    }
+    row.classList.remove("hidden");
+    sw.disabled = !supported;
+    sw.checked = supported && isBioEnabled();
+    sub.textContent = supported
+      ? "Unlock quickly with device fingerprint"
+      : "Fingerprint sensor not available on this phone (PIN active)";
+  }
+
+  function toggleBiometricSetting(enabled) {
+    localStorage.setItem("bizhub_order_bio_enabled", enabled ? "true" : "false");
+    toast(enabled ? "Fingerprint unlock enabled" : "Fingerprint unlock disabled (PIN only)");
+  }
+
+  async function saveCustomerProfile() {
+    const name = document.getElementById("profName").value.trim();
+    const shopName = document.getElementById("profShopName").value.trim();
+    const address = document.getElementById("profAddress").value.trim();
+    const newPin = document.getElementById("profNewPin").value.trim();
+
+    if (!name || !address) {
+      toast("Name and Delivery Address cannot be empty");
+      return;
+    }
+    if (newPin && newPin.length < 4) {
+      toast("New PIN must be at least 4 digits");
+      return;
+    }
+
+    const btn = document.getElementById("saveCustProfBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    try {
+      const updates = {
+        name,
+        shopName,
+        address,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (newPin) updates.pin = newPin;
+
+      await db.collection("customers").doc(currentCustomerPhone).update(updates);
+      currentCustomer = {
+        ...currentCustomer,
+        name,
+        shopName,
+        address,
+        pin: newPin || currentCustomer.pin
+      };
+      cacheCustomerLocally(currentCustomer);
+      fillCustomerFields();
+      toast("Account details saved");
+    } catch (e) {
+      toast("Save error: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Account Details";
+    }
+  }
+
+  /* ---------------- STORE CONNECT & QR (NATIVE + WEB CAMERA + GALLERY/PDF) ---------------- */
+  function triggerQrScan(target) {
+    qrScanTarget = target || "connect";
+    if (window.AndroidBridge && window.AndroidBridge.scanQrCode) {
+      window.AndroidBridge.scanQrCode();
+    } else {
+      openWebQrScanner();
+    }
+  }
+
+  function setWebQrStatus(msg) {
+    const el = document.getElementById("webQrStatus");
+    if (el) el.textContent = msg || "";
+  }
+
+  async function stopWebQrCamera() {
+    if (webQrScannerInstance) {
+      const inst = webQrScannerInstance;
+      webQrScannerInstance = null;
+      try {
+        await inst.stop();
+      } catch {}
+      try {
+        await inst.clear();
+      } catch {}
+    }
+  }
+
+  async function openWebQrScanner() {
+    const modal = document.getElementById("webQrModal");
+    modal.classList.remove("hidden");
+    setWebQrStatus("Starting camera...");
+    document.getElementById("webQrReader").classList.remove("hidden");
+
+    try {
+      await loadScriptOnce("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js");
+      if (!window.Html5Qrcode) throw new Error("QR scanner unavailable");
+      await stopWebQrCamera();
+      webQrScannerInstance = new window.Html5Qrcode("webQrReader");
+      await webQrScannerInstance.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          closeWebQrScanner();
+          window.onQrScanned(decodedText);
+        },
+        () => {}
+      );
+      setWebQrStatus("Camera active • Or upload from Gallery / PDF");
+    } catch (e) {
+      await stopWebQrCamera();
+      document.getElementById("webQrReader").classList.add("hidden");
+      setWebQrStatus("Camera unavailable. Use 'Upload Gallery / PDF' below.");
+    }
+  }
+
+  function closeWebQrScanner() {
+    document.getElementById("webQrModal").classList.add("hidden");
+    const fileInput = document.getElementById("webQrFileInput");
+    if (fileInput) fileInput.value = "";
+    setWebQrStatus("");
+    stopWebQrCamera();
+  }
+
+  function triggerWebQrFilePick() {
+    if (isDecodingWebQrFile) return;
+    const input = document.getElementById("webQrFileInput");
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  }
+
+  async function decodeSingleCanvasQr(canvas) {
+    if (typeof window.BarcodeDetector === "function") {
+      try {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        const found = await detector.detect(canvas);
+        if (found && found.length && found[0].rawValue) {
+          return String(found[0].rawValue).trim();
+        }
+      } catch {}
+    }
+
+    try {
+      await loadScriptOnce("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js");
+      if (typeof window.jsQR === "function") {
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const result = window.jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: "attemptBoth"
+        });
+        if (result && result.data) {
+          return String(result.data).trim();
+        }
+      }
+    } catch {}
+
+    return "";
+  }
+
+  async function decodeQrFromCanvasWithRetries(sourceCanvas) {
+    let text = await decodeSingleCanvasQr(sourceCanvas);
+    if (text) return text;
+
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+
+    if (w >= 200 && h >= 200) {
+      const cw = Math.round(w * 0.72);
+      const ch = Math.round(h * 0.72);
+      const sx = Math.round((w - cw) / 2);
+      const sy = Math.round((h - ch) / 2);
+      const cropCanvas = document.createElement("canvas");
+      cropCanvas.width = cw;
+      cropCanvas.height = ch;
+      cropCanvas.getContext("2d").drawImage(sourceCanvas, sx, sy, cw, ch, 0, 0, cw, ch);
+      text = await decodeSingleCanvasQr(cropCanvas);
+      if (text) return text;
+    }
+
+    const maxSide = Math.max(w, h);
+    if (maxSide > 900) {
+      const ratio = 900 / maxSide;
+      const sw = Math.max(1, Math.round(w * ratio));
+      const sh = Math.max(1, Math.round(h * ratio));
+      const scaledCanvas = document.createElement("canvas");
+      scaledCanvas.width = sw;
+      scaledCanvas.height = sh;
+      scaledCanvas.getContext("2d").drawImage(sourceCanvas, 0, 0, sw, sh);
+      text = await decodeSingleCanvasQr(scaledCanvas);
+      if (text) return text;
+    }
+
+    return "";
+  }
+
+  function loadImageFileToCanvas(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = Math.max(img.width, img.height);
+          const scale = maxSide > 1800 ? (1800 / maxSide) : 1;
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Unable to read image file"));
+      };
+      img.src = url;
+    });
+  }
+
+  async function decodeQrFromPdfFile(file) {
+    await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    if (!window.pdfjsLib) throw new Error("PDF reader unavailable");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const arrayBuf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+    const maxPages = Math.min(pdf.numPages, 3);
+
+    for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const baseVp = page.getViewport({ scale: 1 });
+      const maxDim = Math.max(baseVp.width, baseVp.height) || 1;
+      const scale = Math.min(3.2, Math.max(1.6, 1800 / maxDim));
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const decoded = await decodeQrFromCanvasWithRetries(canvas);
+      if (decoded) return decoded;
+    }
+    return "";
+  }
+
+  async function handleWebQrFile(input) {
+    const file = input && input.files && input.files[0];
+    if (!file || isDecodingWebQrFile) return;
+
+    isDecodingWebQrFile = true;
+    const uploadBtn = document.getElementById("webQrUploadBtn");
+    if (uploadBtn) uploadBtn.disabled = true;
+    setWebQrStatus("Scanning QR from file...");
+
+    try {
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+      let decoded = "";
+
+      if (isPdf) {
+        decoded = await decodeQrFromPdfFile(file);
+      } else {
+        const canvas = await loadImageFileToCanvas(file);
+        decoded = await decodeQrFromCanvasWithRetries(canvas);
+      }
+
+      if (decoded) {
+        closeWebQrScanner();
+        window.onQrScanned(decoded);
+      } else {
+        setWebQrStatus("QR কোড পাওয়া যায়নি। পরিষ্কার ছবি বা PDF দিন।");
+        toast("QR কোড পাওয়া যায়নি। পরিষ্কার ছবি বা PDF দিন।");
+      }
+    } catch (e) {
+      setWebQrStatus("ফাইল পড়তে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      toast("File scan error: " + (e.message || "Try another image or PDF"));
+    } finally {
+      isDecodingWebQrFile = false;
+      if (uploadBtn) uploadBtn.disabled = false;
+      if (input) input.value = "";
+    }
+  }
+
+  window.onQrScanned = function(scannedText) {
+    const code = extractStoreCode(scannedText);
+    if (!code) {
+      toast("Invalid Store QR code");
+      return;
+    }
+
+    const authVisible = !document.getElementById("authView").classList.contains("hidden");
+    if (qrScanTarget === "register" || authVisible) {
+      document.getElementById("regStoreCode").value = code;
+      toast("Store Code scanned: " + code);
+    } else {
+      document.getElementById("connectCodeInput").value = code;
+      connectToStore(code);
+    }
+  };
+
+  function getRecentStores() {
+    try {
+      return JSON.parse(localStorage.getItem("bizhub_recent_stores") || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentStore(store) {
+    let list = getRecentStores().filter(s => s.storeCode !== store.storeCode);
+    list.unshift({
+      storeCode: store.storeCode,
+      name: store.name || store.storeCode,
+      category: store.category || "",
+      logoUrl: store.logoUrl || ""
+    });
+    list = list.slice(0, 8);
+    localStorage.setItem("bizhub_recent_stores", JSON.stringify(list));
+    renderRecentStores();
+  }
+
+  function renderRecentStores() {
+    const list = getRecentStores();
+    const card = document.getElementById("recentStoresCard");
+    const box = document.getElementById("recentStoresList");
+    if (!list.length) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    box.innerHTML = list.map(s => {
+      const logo = s.logoUrl
+        ? `<img src="${esc(s.logoUrl)}" class="store-logo-sm" alt="" />`
+        : `<div class="store-logo-sm" style="background:#ccfbf1;color:#0f766e;">${esc((s.name || "BH").slice(0, 2).toUpperCase())}</div>`;
+      return `
+        <div class="recent-store" onclick="connectToStore('${esc(s.storeCode)}')">
+          ${logo}
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:14px;">${esc(s.name)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${esc(s.category || "Store")} &bull; Code: <b>${esc(s.storeCode)}</b></div>
+          </div>
+          <span style="color:var(--primary);font-weight:700;font-size:13px;">Open &rarr;</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function connectToStore(codeOverride) {
+    const code = extractStoreCode(codeOverride || document.getElementById("connectCodeInput").value || "");
+    if (!code) {
+      toast("Enter a valid Store Code");
+      return;
+    }
+
+    const inputEl = document.getElementById("connectCodeInput");
+    if (inputEl) inputEl.value = code;
+
+    const btn = document.getElementById("connectBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Connecting...";
+    }
+
+    try {
+      const snap = await db.collection("stores").doc(code).get();
+      if (!snap.exists) {
+        toast("Store not found! Check the Store Code.");
+        if (!currentStoreCode) openConnectView();
+        return;
+      }
+      const data = snap.data();
+      saveRecentStore(data);
+      localStorage.setItem("bizhub_order_store_code", code);
+      currentStoreCode = code;
+      storeCustomerStatus = { verified: false, blocked: false, status: "unverified" };
+      cart = {};
+      selectedCategory = "All";
+      startStoreSession(code);
+    } catch (e) {
+      toast("Connection error: " + e.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Open Store";
+      }
+    }
+  }
+
+  function switchStoreView() {
+    localStorage.removeItem("bizhub_order_store_code");
+    currentStoreCode = "";
+    currentStore = null;
+    storeCustomerStatus = { verified: false, blocked: false, status: "unverified" };
+    products = [];
+    myOrders = [];
+    cart = {};
+    openConnectView();
+  }
+
+  function attachStoreListeners(code) {
+    if (unsubStore) unsubStore();
+    if (unsubProducts) unsubProducts();
+    if (unsubOrders) unsubOrders();
+    if (unsubStoreCustomer) unsubStoreCustomer();
+
+    unsubStore = db.collection("stores").doc(code).onSnapshot(snap => {
+      if (!snap.exists) {
+        toast("Store no longer exists");
+        switchStoreView();
+        return;
+      }
+      currentStore = snap.data();
+      saveRecentStore(currentStore);
+      renderStoreHeaderAndInfo();
+    });
+
+    unsubProducts = db.collection("stores").doc(code).collection("products")
+      .onSnapshot(snap => {
+        products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        products.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+        syncCartWithStock();
+        renderCategoryChips();
+        renderCatalog();
+        renderCart();
+      });
+
+    const myCustomerKey = "PHONE_" + normalizePhone(currentCustomerPhone);
+    unsubOrders = db.collection("stores").doc(code).collection("orders")
+      .where("customerKey", "==", myCustomerKey)
+      .onSnapshot(snap => {
+        myOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        myOrders.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return tb - ta;
+        });
+        renderMyOrders();
+      });
+
+    const normCustPhone = normalizePhone(currentCustomerPhone);
+    if (normCustPhone) {
+      unsubStoreCustomer = db.collection("stores").doc(code).collection("customers").doc(normCustPhone)
+        .onSnapshot(snap => {
+          storeCustomerStatus = snap.exists ? parseStoreCustomerDoc(snap.data()) : { verified: false, blocked: false, status: "unverified" };
+          renderStoreCustomerStatusUI();
+        }, () => {});
+    }
+  }
+
+  function startStoreSession(code) {
+    showOnlyScreen("appView");
+    fillCustomerFields();
+    updateBiometricToggleUI();
+    renderStoreCustomerStatusUI();
+    switchTab("shop");
+    attachStoreListeners(code);
+  }
+
+  /* Manual Round Refresh Button + Auto-Sync on Resume */
+  async function refreshStoreData(showToastFeedback) {
+    if (!currentStoreCode || !isUnlocked || isRefreshingStore) return;
+    isRefreshingStore = true;
+    const btn = document.getElementById("topRefreshBtn");
+    if (btn) btn.classList.add("spinning");
+
+    try {
+      const storeRef = db.collection("stores").doc(currentStoreCode);
+      const normCustPhone = normalizePhone(currentCustomerPhone);
+      const myCustomerKey = "PHONE_" + normCustPhone;
+
+      const [storeSnap, prodSnap, orderSnap, custSnap] = await Promise.all([
+        storeRef.get({ source: "server" }).catch(() => storeRef.get()),
+        storeRef.collection("products").get({ source: "server" }).catch(() => storeRef.collection("products").get()),
+        storeRef.collection("orders").where("customerKey", "==", myCustomerKey).get({ source: "server" })
+          .catch(() => storeRef.collection("orders").where("customerKey", "==", myCustomerKey).get()),
+        normCustPhone
+          ? storeRef.collection("customers").doc(normCustPhone).get({ source: "server" })
+              .catch(() => storeRef.collection("customers").doc(normCustPhone).get())
+          : Promise.resolve(null)
+      ]);
+
+      if (!storeSnap.exists) {
+        toast("Store no longer exists");
+        switchStoreView();
+        return;
+      }
+
+      currentStore = storeSnap.data();
+      saveRecentStore(currentStore);
+      renderStoreHeaderAndInfo();
+
+      storeCustomerStatus = (custSnap && custSnap.exists)
+        ? parseStoreCustomerDoc(custSnap.data())
+        : { verified: false, blocked: false, status: "unverified" };
+      renderStoreCustomerStatusUI();
+
+      products = prodSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      products.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      syncCartWithStock();
+      renderCategoryChips();
+      renderCatalog();
+      renderCart();
+
+      myOrders = orderSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      myOrders.sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return tb - ta;
+      });
+      renderMyOrders();
+
+      if (showToastFeedback) {
+        attachStoreListeners(currentStoreCode);
+        toast("Menu refreshed");
+      }
+    } catch (e) {
+      if (showToastFeedback) {
+        toast("Refresh failed. Check internet connection.");
+      }
+    } finally {
+      isRefreshingStore = false;
+      if (btn) {
+        setTimeout(() => btn.classList.remove("spinning"), 350);
+      }
+    }
+  }
+
+  window.onAppResumed = function() {
+    if (isUnlocked && currentStoreCode && !document.getElementById("appView").classList.contains("hidden")) {
+      refreshStoreData(false);
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (!isAndroidApk && document.visibilityState === "visible") {
+      window.onAppResumed();
+    }
+  });
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.getElementById("tabShop").classList.toggle("hidden", tab !== "shop");
+    document.getElementById("tabCart").classList.toggle("hidden", tab !== "cart");
+    document.getElementById("tabOrders").classList.toggle("hidden", tab !== "orders");
+    document.getElementById("tabStoreInfo").classList.toggle("hidden", tab !== "store");
+
+    document.getElementById("navShop").classList.toggle("active", tab === "shop");
+    document.getElementById("navCart").classList.toggle("active", tab === "cart");
+    document.getElementById("navOrders").classList.toggle("active", tab === "orders");
+    document.getElementById("navStoreInfo").classList.toggle("active", tab === "store");
+
+    if (tab === "shop") document.getElementById("catalogList").scrollTop = 0;
+    if (tab === "cart") document.getElementById("tabCart").scrollTop = 0;
+    if (tab === "orders") document.getElementById("tabOrders").scrollTop = 0;
+    if (tab === "store") document.getElementById("tabStoreInfo").scrollTop = 0;
+
+    updateCartIndicators();
+  }
+
+  function renderStoreHeaderAndInfo() {
+    if (!currentStore) return;
+    const isOpen = currentStore.isOpen !== false;
+    document.getElementById("topTitle").textContent = currentStore.name || "BizHub Store";
+    document.getElementById("topSub").innerHTML = `${esc(currentStore.category || "Store")} &bull; ${isOpen ? "Open" : "Closed"}`;
+
+    const topLogo = document.getElementById("topLogo");
+    const infoLogo = document.getElementById("infoStoreLogo");
+    if (currentStore.logoUrl) {
+      topLogo.innerHTML = `<img src="${esc(currentStore.logoUrl)}" class="store-logo-sm" alt="" />`;
+      infoLogo.innerHTML = `<img src="${esc(currentStore.logoUrl)}" style="width:54px;height:54px;border-radius:12px;object-fit:cover;" alt="" />`;
+    } else {
+      const initials = (currentStore.name || "ST").slice(0, 2).toUpperCase();
+      topLogo.textContent = initials;
+      infoLogo.textContent = initials;
+    }
+
+    document.getElementById("storeClosedBanner").classList.toggle("hidden", isOpen);
+
+    document.getElementById("infoStoreName").textContent = currentStore.name || "-";
+    document.getElementById("infoStoreCategory").textContent = currentStore.category || "Business";
+    const statusBadge = document.getElementById("infoStoreStatus");
+    statusBadge.textContent = isOpen ? "Open Now" : "Currently Closed";
+    statusBadge.className = "badge " + (isOpen ? "b-open" : "b-closed");
+    document.getElementById("infoStoreCode").textContent = currentStore.storeCode || currentStoreCode;
+    document.getElementById("infoStorePhone").textContent = currentStore.phone || "-";
+    document.getElementById("infoStoreUpi").textContent = currentStore.upiId || "Not available";
+    document.getElementById("infoStoreAddress").textContent = currentStore.address || "-";
+
+    document.getElementById("checkoutUpiId").textContent = currentStore.upiId || "Store has not set UPI ID";
+    const hasUpi = Boolean(currentStore.upiId && currentStore.upiId.trim());
+    document.getElementById("payOptUpi").classList.toggle("hidden", !hasUpi);
+    if (!hasUpi && selectedPayment === "UPI") {
+      selectPaymentMethod("COD");
+    }
+  }
+
+  /* ---------------- CATALOG & CART ---------------- */
+  function isProductAvailable(p) {
+    return Boolean(p && p.inStock !== false && p.inStock !== "false");
+  }
+
+  function getTrackedStock(p) {
+    const n = Number(p?.stock);
+    return (!isNaN(n) && n > 0) ? n : 0;
+  }
+
+  function renderCategoryChips() {
+    const oosCount = products.filter(p => !isProductAvailable(p)).length;
+    const rawCats = [...new Set(products.map(p => p.category || "General"))];
+    const validKeys = [OUT_OF_STOCK_KEY, "All", ...rawCats];
+    if (!validKeys.includes(selectedCategory)) selectedCategory = "All";
+
+    const oosLabel = oosCount > 0 ? `Out of Stock (${oosCount})` : "Out of Stock";
+    const oosChipHtml = `<div class="chip chip-oos ${selectedCategory === OUT_OF_STOCK_KEY ? "active" : ""}" data-cat="${OUT_OF_STOCK_KEY}" onclick="selectCategory(this.dataset.cat)">${esc(oosLabel)}</div>`;
+    const otherChipsHtml = ["All", ...rawCats].map(c =>
+      `<div class="chip ${c === selectedCategory ? "active" : ""}" data-cat="${esc(c)}" onclick="selectCategory(this.dataset.cat)">${esc(c)}</div>`
+    ).join("");
+
+    document.getElementById("categoryChips").innerHTML = oosChipHtml + otherChipsHtml;
+  }
+
+  function selectCategory(cat) {
+    selectedCategory = cat;
+    renderCategoryChips();
+    renderCatalog();
+    const listEl = document.getElementById("catalogList");
+    if (listEl) listEl.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderCatalog() {
+    const q = (document.getElementById("shopSearch").value || "").trim().toLowerCase();
+    const listEl = document.getElementById("catalogList");
+    const filtered = products.filter(p => {
+      const catOk = selectedCategory === OUT_OF_STOCK_KEY
+        ? !isProductAvailable(p)
+        : (selectedCategory === "All" || (p.category || "General") === selectedCategory);
+      const qOk = !q ||
+        String(p.name || "").toLowerCase().includes(q) ||
+        String(p.category || "").toLowerCase().includes(q) ||
+        String(p.description || "").toLowerCase().includes(q);
+      return catOk && qOk;
+    });
+
+    if (!filtered.length) {
+      const emptyMsg = selectedCategory === OUT_OF_STOCK_KEY
+        ? "No out-of-stock products right now."
+        : "No products available right now.";
+      listEl.innerHTML = `<div class="card empty-state">${emptyMsg}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(p => {
+      const avail = isProductAvailable(p);
+      const trackedStock = getTrackedStock(p);
+      const qty = cart[p.id] || 0;
+      const img = p.imageUrl
+        ? `<img src="${esc(p.imageUrl)}" class="prod-img prod-img-clickable" alt="" onclick="openProductPhoto('${esc(p.id)}')" />`
+        : `<div class="prod-img" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#128230;</div>`;
+
+      let actionHtml = "";
+      if (!avail) {
+        actionHtml = `<span class="badge b-closed">Out of Stock</span>`;
+      } else if (qty > 0) {
+        actionHtml = `
+          <div class="stepper">
+            <button class="step-btn" onclick="changeCartQty('${esc(p.id)}', -1)">&minus;</button>
+            <span class="step-qty">${qty}</span>
+            <button class="step-btn" onclick="changeCartQty('${esc(p.id)}', 1)">+</button>
+          </div>
+        `;
+      } else {
+        actionHtml = `<button class="btn btn-primary btn-sm" onclick="changeCartQty('${esc(p.id)}', 1)">+ Add</button>`;
+      }
+
+      const stockLabel = !avail
+        ? "Unavailable"
+        : (trackedStock > 0 ? `Stock: ${trackedStock} ${esc(p.unit || "pcs")}` : "In Stock");
+
+      return `
+        <div class="card prod-card">
+          <div class="prod-row">
+            ${img}
+            <div class="prod-info">
+              <div class="prod-name">${esc(p.name)}</div>
+              ${p.description ? `<div class="prod-desc">${esc(p.description)}</div>` : ""}
+              <div class="prod-meta">${esc(p.category || "General")} &bull; ${stockLabel}</div>
+              <div class="prod-price-line">
+                <span class="prod-price">&#8377;${Number(p.price || 0)}</span>
+                <span style="font-size:12px;font-weight:600;color:var(--muted);"> / ${esc(p.unit || "pcs")}</span>
+              </div>
+            </div>
+            <div class="prod-action">
+              ${actionHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function syncCartWithStock() {
+    for (const pid of Object.keys(cart)) {
+      const p = products.find(x => x.id === pid);
+      if (!p || !isProductAvailable(p)) {
+        delete cart[pid];
+      } else {
+        const trackedStock = getTrackedStock(p);
+        if (trackedStock > 0 && cart[pid] > trackedStock) {
+          cart[pid] = trackedStock;
+        }
+      }
+    }
+    updateCartIndicators();
+  }
+
+  function changeCartQty(prodId, delta) {
+    const p = products.find(x => x.id === prodId);
+    if (!p) return;
+    if (!isProductAvailable(p)) {
+      toast("This item is out of stock");
+      return;
+    }
+    const trackedStock = getTrackedStock(p);
+    const next = (cart[prodId] || 0) + delta;
+    if (next <= 0) {
+      delete cart[prodId];
+    } else if (trackedStock > 0 && next > trackedStock) {
+      toast(`Only ${trackedStock} ${p.unit || "pcs"} available in stock`);
+      cart[prodId] = trackedStock;
+    } else {
+      cart[prodId] = next;
+    }
+    renderCatalog();
+    renderCart();
+    updateCartIndicators();
+  }
+
+  function clearCart() {
+    cart = {};
+    const noteEl = document.getElementById("deliveryNoteInput");
+    if (noteEl) noteEl.value = "";
+    renderCatalog();
+    renderCart();
+    updateCartIndicators();
+  }
+
+  function getCartSummary() {
+    let count = 0;
+    let total = 0;
+    const items = [];
+    for (const [pid, qty] of Object.entries(cart)) {
+      const p = products.find(x => x.id === pid);
+      if (!p || qty <= 0) continue;
+      count += qty;
+      total += Number(p.price || 0) * qty;
+      items.push({
+        productId: p.id,
+        name: p.name,
+        price: Number(p.price || 0),
+        qty,
+        unit: p.unit || "pcs"
+      });
+    }
+    return { count, total, items };
+  }
+
+  function updateCartIndicators() {
+    const { count, total } = getCartSummary();
+    const badge = document.getElementById("navCartBadge");
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    const floatBar = document.getElementById("floatCartBar");
+    if (count > 0 && activeTab === "shop" && currentStoreCode && !document.getElementById("appView").classList.contains("hidden")) {
+      document.getElementById("floatCartCount").textContent = `${count} item${count > 1 ? "s" : ""} in cart`;
+      document.getElementById("floatCartTotal").innerHTML = "&#8377;" + Math.round(total);
+      floatBar.classList.remove("hidden");
+    } else {
+      floatBar.classList.add("hidden");
+    }
+  }
+
+  function renderCart() {
+    const { items, total } = getCartSummary();
+    const emptyBox = document.getElementById("cartEmptyBox");
+    const contentBox = document.getElementById("cartContentBox");
+
+    if (!items.length) {
+      emptyBox.classList.remove("hidden");
+      contentBox.classList.add("hidden");
+      return;
+    }
+    emptyBox.classList.add("hidden");
+    contentBox.classList.remove("hidden");
+
+    document.getElementById("cartItemsList").innerHTML = items.map(it => `
+      <div class="row" style="padding:8px 0;border-bottom:1px solid #eef6f5;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:13.5px;">${esc(it.name)}</div>
+          <div style="font-size:12px;color:var(--muted);">&#8377;${it.price} / ${esc(it.unit)}</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" onclick="changeCartQty('${esc(it.productId)}', -1)">&minus;</button>
+          <span class="step-qty">${it.qty}</span>
+          <button class="step-btn" onclick="changeCartQty('${esc(it.productId)}', 1)">+</button>
+        </div>
+        <div style="min-width:60px;text-align:right;font-weight:800;font-size:13.5px;">&#8377;${it.price * it.qty}</div>
+      </div>
+    `).join("");
+
+    document.getElementById("cartTotalText").innerHTML = "&#8377;" + Math.round(total);
+    renderStoreCustomerStatusUI();
+  }
+
+  /* ---------------- PAYMENT & PLACE ORDER ---------------- */
+  function selectPaymentMethod(method) {
+    selectedPayment = method;
+    document.getElementById("payOptCod").classList.toggle("active", method === "COD");
+    document.getElementById("payOptUpi").classList.toggle("active", method === "UPI");
+    document.getElementById("upiPaymentBox").classList.toggle("hidden", method !== "UPI");
+  }
+
+  function copyStoreUpi() {
+    if (!currentStore?.upiId) {
+      toast("No UPI ID available");
+      return;
+    }
+    if (window.AndroidBridge && window.AndroidBridge.copyText) {
+      window.AndroidBridge.copyText("UPI ID", currentStore.upiId);
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentStore.upiId).then(() => toast("UPI ID copied")).catch(() => toast("UPI ID: " + currentStore.upiId));
+    } else {
+      toast("UPI ID: " + currentStore.upiId);
+    }
+  }
+
+  function payViaUpiApp() {
+    if (!currentStore?.upiId) {
+      toast("Store UPI ID not configured");
+      return;
+    }
+    const { total } = getCartSummary();
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(currentStore.upiId)}&pn=${encodeURIComponent(currentStore.name || "BizHub Store")}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR&tn=${encodeURIComponent("Order at " + (currentStore.name || currentStoreCode))}`;
+    if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+      window.AndroidBridge.openExternalUrl(upiUrl);
+    } else {
+      window.location.href = upiUrl;
+    }
+  }
+
+  function previewUpiProof(input) {
+    const img = document.getElementById("upiProofPreview");
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  async function uploadToCloudinary(file, folderName) {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    formData.append("folder", "bizhub/" + folderName);
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+      method: "POST",
+      body: formData
+    });
+    if (!res.ok) throw new Error("Screenshot upload failed");
+    const data = await res.json();
+    return data.secure_url;
+  }
+
+  async function placeOrder() {
+    if (isPlacingOrder) return;
+
+    if (storeCustomerStatus.blocked) {
+      toast("এই স্টোর থেকে আপনার নম্বরটি ব্লক করা হয়েছে। স্টোরে কল করুন।");
+      return;
+    }
+
+    if (currentStore && currentStore.isOpen === false) {
+      toast("Sorry, this store is currently closed.");
+      return;
+    }
+
+    const { items, total } = getCartSummary();
+    if (!items.length) {
+      toast("Your cart is empty");
+      return;
+    }
+
+    // Name, Shop Name, and Login Mobile are strictly locked to the logged-in account
+    const normLoginPhone = normalizePhone(currentCustomer?.phone || currentCustomerPhone);
+    const nameRaw = String(currentCustomer?.name || document.getElementById("custName").value || "").trim();
+    const shopRaw = String(currentCustomer?.shopName || document.getElementById("custShopName").value || "").trim();
+    const customerName = shopRaw ? `${nameRaw} (${shopRaw})` : nameRaw;
+    const customerAddress = document.getElementById("custAddress").value.trim();
+    const deliveryNote = (document.getElementById("deliveryNoteInput")?.value || "").trim();
+
+    if (!nameRaw || normLoginPhone.length < 10 || !customerAddress) {
+      toast("Please enter a valid Delivery Address");
+      return;
+    }
+
+    const proofFile = document.getElementById("upiProofFile").files[0];
+    if (selectedPayment === "UPI" && !proofFile) {
+      toast("Please upload UPI payment screenshot");
+      return;
+    }
+
+    const btn = document.getElementById("placeOrderBtn");
+    const statusEl = document.getElementById("upiUploadStatus");
+    isPlacingOrder = true;
+    btn.disabled = true;
+    btn.textContent = "Checking & Placing Order...";
+
+    try {
+      // Live server check for Blocked / Verified status before placing order
+      const storeCustCol = db.collection("stores").doc(currentStoreCode).collection("customers");
+      const loginCustRef = storeCustCol.doc(normLoginPhone);
+      const loginCustSnap = await loginCustRef.get({ source: "server" }).catch(() => loginCustRef.get());
+      const loginState = loginCustSnap.exists
+        ? parseStoreCustomerDoc(loginCustSnap.data())
+        : { verified: false, blocked: false, status: "unverified" };
+
+      storeCustomerStatus = loginState;
+      if (loginState.blocked) {
+        isPlacingOrder = false;
+        renderStoreCustomerStatusUI();
+        toast("আপনার নম্বরটি এই স্টোর থেকে ব্লক করা হয়েছে। স্টোরে কল করুন।");
+        return;
+      }
+
+      let paymentScreenshotUrl = "";
+      if (selectedPayment === "UPI" && proofFile) {
+        statusEl.textContent = "Uploading payment screenshot...";
+        paymentScreenshotUrl = await uploadToCloudinary(proofFile, currentStoreCode + "/payments");
+        statusEl.textContent = "Screenshot uploaded!";
+      }
+
+      const orderNumber = "ORD-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      await db.collection("stores").doc(currentStoreCode).collection("orders").add({
+        orderNumber,
+        customerKey: "PHONE_" + normLoginPhone,
+        customerPhoneNormalized: normLoginPhone,
+        customerName,
+        customerPhone: normLoginPhone,
+        customerAddress,
+        deliveryNote,
+        items,
+        totalAmount: total,
+        paymentMethod: selectedPayment,
+        paymentScreenshotUrl,
+        paymentVerified: false,
+        status: "Pending",
+        stockDeducted: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Keep per-store customer record synced without overwriting verified/blocked status
+      if (!loginCustSnap.exists) {
+        await loginCustRef.set({
+          phone: normLoginPhone,
+          customerKey: "PHONE_" + normLoginPhone,
+          name: customerName,
+          fullName: nameRaw,
+          shopName: shopRaw,
+          address: customerAddress,
+          status: "unverified",
+          verified: false,
+          blocked: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          lastOrderAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(() => {});
+      } else {
+        await loginCustRef.set({
+          phone: normLoginPhone,
+          customerKey: "PHONE_" + normLoginPhone,
+          name: customerName,
+          fullName: nameRaw,
+          shopName: shopRaw,
+          address: customerAddress,
+          lastOrderAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(() => {});
+      }
+
+      cart = {};
+      const noteEl = document.getElementById("deliveryNoteInput");
+      if (noteEl) noteEl.value = "";
+      document.getElementById("upiProofFile").value = "";
+      document.getElementById("upiProofPreview").classList.add("hidden");
+      statusEl.textContent = "";
+      selectPaymentMethod("COD");
+      renderCatalog();
+      renderCart();
+      updateCartIndicators();
+      toast("Order placed! #" + orderNumber);
+      switchTab("orders");
+    } catch (e) {
+      toast("Order error: " + e.message);
+    } finally {
+      isPlacingOrder = false;
+      renderStoreCustomerStatusUI();
+    }
+  }
+
+  function statusBadgeClass(s) {
+    if (s === "Confirmed") return "b-confirmed";
+    if (s === "Out for Delivery") return "b-out";
+    if (s === "Delivered") return "b-delivered";
+    if (s === "Cancelled") return "b-cancelled";
+    return "b-pending";
+  }
+
+  /* ---------------- PDF INVOICE DOWNLOAD (NATIVE APK + WEB PWA) ---------------- */
+  function downloadOrderInvoice(orderId) {
+    if (isGeneratingInvoice) {
+      toast("Generating invoice PDF, please wait...");
+      return;
+    }
+    const order = myOrders.find(x => x.id === orderId);
+    if (!order || order.status !== "Delivered") {
+      toast("Invoice is available only for delivered orders");
+      return;
+    }
+
+    const todayStr = formatDateOnly(new Date());
+    const orderDateStr = formatDateOnly(order.createdAt) || todayStr;
+    const deliveredDateStr = formatDateOnly(order.deliveredAt || order.updatedAt || order.createdAt) || orderDateStr;
+
+    const cleanItems = (Array.isArray(order.items) ? order.items : []).map(it => ({
+      name: String(it.name || "Item"),
+      qty: Number(it.qty || 1),
+      unit: String(it.unit || "pcs"),
+      price: Number(it.price || 0)
+    }));
+
+    const payload = {
+      orderNumber: String(order.orderNumber || order.id.slice(0, 8).toUpperCase()),
+      orderDate: orderDateStr,
+      deliveredDate: deliveredDateStr,
+      invoiceDate: todayStr,
+      storeName: String(currentStore?.name || "BizHub Store"),
+      storeCategory: String(currentStore?.category || ""),
+      storePhone: String(currentStore?.phone || "-"),
+      storeAddress: String(currentStore?.address || "-"),
+      storeLogoUrl: String(currentStore?.logoUrl || ""),
+      customerName: String(order.customerName || currentCustomer?.name || "Customer"),
+      customerPhone: String(order.customerPhone || currentCustomer?.phone || currentCustomerPhone || "-"),
+      customerAddress: String(order.customerAddress || currentCustomer?.address || "-"),
+      paymentMethod: String(order.paymentMethod || "COD"),
+      paymentVerified: Boolean(order.paymentVerified),
+      totalAmount: Number(order.totalAmount || 0),
+      items: cleanItems
+    };
+
+    isGeneratingInvoice = true;
+    activeInvoiceBtnId = "invBtn_" + orderId;
+    const btn = document.getElementById(activeInvoiceBtnId);
+    if (btn) btn.classList.add("loading");
+
+    toast("Generating Invoice PDF...");
+    if (window.AndroidBridge && window.AndroidBridge.downloadInvoicePdf) {
+      window.AndroidBridge.downloadInvoicePdf(JSON.stringify(payload));
+    } else {
+      generateWebInvoicePdf(payload);
+    }
+  }
+
+  function loadLogoDataUrl(url) {
+    return new Promise((resolve) => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width - side) / 2;
+          const sy = (img.height - side) / 2;
+          const canvas = document.createElement("canvas");
+          canvas.width = 160;
+          canvas.height = 160;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, 160, 160);
+          resolve(canvas.toDataURL("image/png"));
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  async function generateWebInvoicePdf(data) {
+    try {
+      await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const pageW = 595, pageH = 842, margin = 28, contentW = pageW - margin * 2;
+      const fmtMoney = (v) => "Rs. " + (Number(v) % 1 === 0 ? Math.round(Number(v)) : Number(v).toFixed(2));
+      const logoData = await loadLogoDataUrl(data.storeLogoUrl);
+
+      const colW = [36, 233, 86, 86, 98];
+      const colX = [margin];
+      for (let i = 0; i < 5; i++) colX.push(colX[i] + colW[i]);
+
+      const drawTopAccent = () => {
+        doc.setFillColor(13, 148, 136);
+        doc.rect(0, 0, pageW, 8, "F");
+      };
+
+      const drawTableHeader = (topY) => {
+        const h = 30;
+        doc.setFillColor(30, 58, 95);
+        doc.rect(margin, topY, contentW, h, "F");
+        doc.setDrawColor(71, 101, 138);
+        doc.setLineWidth(0.7);
+        for (let i = 1; i < 5; i++) doc.line(colX[i], topY, colX[i], topY + h);
+        doc.setDrawColor(30, 58, 95);
+        doc.rect(margin, topY, contentW, h, "S");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(255, 255, 255);
+        doc.text("#", (colX[0] + colX[1]) / 2, topY + 19, { align: "center" });
+        doc.text("Item Name", colX[1] + 8, topY + 19);
+        doc.text("Qty", (colX[2] + colX[3]) / 2, topY + 19, { align: "center" });
+        doc.text("Rate", colX[4] - 8, topY + 19, { align: "right" });
+        doc.text("Amount", colX[5] - 8, topY + 19, { align: "right" });
+        return topY + h;
+      };
+
+      drawTopAccent();
+      let y = 24;
+
+      const storeInfoLeft = margin + 84;
+      const storeInfoW = pageW - margin - 148 - storeInfoLeft;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(18);
+      const nameLines = doc.splitTextToSize(data.storeName, storeInfoW);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+      const addrLines = doc.splitTextToSize("Address: " + data.storeAddress, storeInfoW);
+      const headerH = Math.max(92, 24 + nameLines.length * 20 + (data.storeCategory ? 16 : 0) + 16 + addrLines.length * 14);
+
+      doc.setFillColor(240, 253, 250);
+      doc.setDrawColor(153, 246, 228);
+      doc.setLineWidth(1.2);
+      doc.roundedRect(margin, y, contentW, headerH, 10, 10, "FD");
+
+      if (logoData) {
+        doc.addImage(logoData, "PNG", margin + 12, y + (headerH - 60) / 2, 60, 60);
+      } else {
+        doc.setFillColor(13, 148, 136);
+        doc.roundedRect(margin + 12, y + (headerH - 60) / 2, 60, 60, 10, 10, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(255, 255, 255);
+        doc.text(data.storeName.slice(0, 2).toUpperCase(), margin + 42, y + headerH / 2 + 7, { align: "center" });
+      }
+
+      let sy = y + 24;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(17.5); doc.setTextColor(15, 23, 42);
+      doc.text(nameLines, storeInfoLeft, sy); sy += nameLines.length * 19;
+      if (data.storeCategory) {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(15, 118, 110);
+        doc.text(data.storeCategory, storeInfoLeft, sy); sy += 15;
+      }
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.setTextColor(30, 41, 59);
+      doc.text("Phone: " + data.storePhone, storeInfoLeft, sy); sy += 15;
+      doc.text(addrLines, storeInfoLeft, sy);
+
+      const rightX = margin + contentW - 14;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(21); doc.setTextColor(15, 118, 110);
+      doc.text("INVOICE", rightX, y + 32, { align: "right" });
+      doc.setFontSize(12); doc.setTextColor(15, 23, 42);
+      doc.text("#" + data.orderNumber, rightX, y + 50, { align: "right" });
+      doc.setFillColor(220, 252, 231);
+      doc.roundedRect(rightX - 76, y + 58, 76, 20, 10, 10, "F");
+      doc.setFontSize(9.5); doc.setTextColor(22, 101, 52);
+      doc.text("DELIVERED", rightX - 38, y + 71, { align: "center" });
+
+      y += headerH + 14;
+
+      const midX = margin + contentW * 0.52;
+      const custW = midX - margin - 20;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11.5);
+      const cNameLines = doc.splitTextToSize(data.customerName, custW);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+      const cAddrLines = doc.splitTextToSize("Address: " + data.customerAddress, custW);
+      const metaH = Math.max(90, 32 + cNameLines.length * 15 + 16 + cAddrLines.length * 14 + 10);
+
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(1);
+      doc.roundedRect(margin, y, contentW, metaH, 8, 8, "FD");
+      doc.line(midX, y + 8, midX, y + metaH - 8);
+
+      let cy = y + 20;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(29, 78, 216);
+      doc.text("BILL TO", margin + 12, cy); cy += 16;
+      doc.setFontSize(11.5); doc.setTextColor(15, 23, 42);
+      doc.text(cNameLines, margin + 12, cy); cy += cNameLines.length * 14 + 3;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.setTextColor(30, 41, 59);
+      doc.text("Phone: " + data.customerPhone, margin + 12, cy); cy += 15;
+      doc.text(cAddrLines, margin + 12, cy);
+
+      let dy = y + 20;
+      const dLeft = midX + 12, dRight = margin + contentW - 12;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(29, 78, 216);
+      doc.text("INVOICE DETAILS", dLeft, dy); dy += 20;
+      [
+        ["Order Date:", data.orderDate],
+        ["Delivered Date:", data.deliveredDate],
+        ["Invoice Date:", data.invoiceDate]
+      ].forEach(([lbl, val]) => {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(71, 85, 105);
+        doc.text(lbl, dLeft, dy);
+        doc.setTextColor(15, 23, 42);
+        doc.text(val, dRight, dy, { align: "right" });
+        dy += 19;
+      });
+
+      y += metaH + 16;
+      y = drawTableHeader(y);
+
+      const limitY = pageH - 74;
+      data.items.forEach((it, idx) => {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+        const itemLines = doc.splitTextToSize(it.name, colW[1] - 16);
+        const rowH = Math.max(29, itemLines.length * 14 + 13);
+
+        if (y + rowH > limitY) {
+          doc.addPage();
+          drawTopAccent();
+          y = drawTableHeader(26);
+        }
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, y, contentW, rowH, "F");
+        }
+        doc.setDrawColor(148, 163, 184);
+        doc.setLineWidth(0.8);
+        doc.rect(margin, y, contentW, rowH, "S");
+        for (let c = 1; c < 5; c++) doc.line(colX[c], y, colX[c], y + rowH);
+
+        const midY = y + rowH / 2 + 4;
+        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 41, 59);
+        doc.text(String(idx + 1), (colX[0] + colX[1]) / 2, midY, { align: "center" });
+
+        doc.setTextColor(15, 23, 42);
+        const startTextY = y + (rowH - itemLines.length * 13) / 2 + 10;
+        doc.text(itemLines, colX[1] + 8, startTextY);
+
+        doc.setTextColor(30, 41, 59);
+        doc.text(`${it.qty} ${it.unit}`, (colX[2] + colX[3]) / 2, midY, { align: "center" });
+
+        doc.setFont("helvetica", "normal");
+        doc.text(fmtMoney(it.price), colX[4] - 8, midY, { align: "right" });
+
+        doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42);
+        doc.text(fmtMoney(it.price * it.qty), colX[5] - 8, midY, { align: "right" });
+
+        y += rowH;
+      });
+
+      if (y + 110 > limitY) {
+        doc.addPage();
+        drawTopAccent();
+        y = 28;
+      }
+
+      const totalH = 36;
+      doc.setFillColor(239, 246, 255);
+      doc.setDrawColor(59, 130, 246);
+      doc.setLineWidth(1.2);
+      doc.rect(margin, y, contentW, totalH, "FD");
+      doc.line(colX[4], y, colX[4], y + totalH);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 58, 95);
+      doc.text("Total Items: " + data.items.length, margin + 10, y + 22);
+      doc.setFontSize(12.5); doc.setTextColor(30, 58, 138);
+      doc.text("Grand Total", colX[4] - 10, y + 22, { align: "right" });
+      doc.setFontSize(15);
+      doc.text(fmtMoney(data.totalAmount), colX[5] - 8, y + 23, { align: "right" });
+
+      y += totalH + 14;
+
+      const payH = 52;
+      const payLabel = data.paymentMethod.toUpperCase() === "UPI"
+        ? (data.paymentVerified ? "Paid by UPI Online (Verified)" : "Paid by UPI Online")
+        : "Paid by Cash on Delivery (COD)";
+      doc.setFillColor(255, 251, 235);
+      doc.setDrawColor(245, 158, 11);
+      doc.setLineWidth(1.2);
+      doc.roundedRect(margin, y, contentW, payH, 9, 9, "FD");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(180, 83, 9);
+      doc.text("PAYMENT METHOD", margin + 14, y + 18);
+      doc.text("AMOUNT PAID", margin + contentW - 14, y + 18, { align: "right" });
+      doc.setFontSize(12.5); doc.setTextColor(120, 53, 15);
+      doc.text(payLabel, margin + 14, y + 38);
+      doc.setFontSize(14);
+      doc.text(fmtMoney(data.totalAmount), margin + contentW - 14, y + 38, { align: "right" });
+
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        const divY = pageH - 36;
+        if (p === totalPages) {
+          doc.setFont("helvetica", "bolditalic"); doc.setFontSize(11); doc.setTextColor(71, 85, 105);
+          doc.text("Thank you for ordering with " + data.storeName + "!", margin, divY - 12);
+        }
+        doc.setDrawColor(203, 213, 225); doc.setLineWidth(0.9);
+        doc.line(margin, divY, margin + contentW, divY);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+        doc.text("Generated via BizHub Order  |  Created by Riyan Biswas", margin, pageH - 19);
+        doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(30, 41, 59);
+        doc.text(`Page ${p} of ${totalPages}`, margin + contentW, pageH - 19, { align: "right" });
+      }
+
+      const safeOrder = data.orderNumber.replace(/[^A-Za-z0-9_-]/g, "") || Date.now();
+      const fileName = `BizHub_Invoice_${safeOrder}.pdf`;
+      doc.save(fileName);
+      toast("Invoice downloaded: " + fileName);
+      window.onInvoiceDownloadDone(true, fileName);
+    } catch (e) {
+      toast("Invoice error: " + (e.message || "Try again"));
+      window.onInvoiceDownloadDone(false, e.message || "");
+    }
+  }
+
+  window.onInvoiceDownloadDone = function(success, info) {
+    isGeneratingInvoice = false;
+    if (activeInvoiceBtnId) {
+      const btn = document.getElementById(activeInvoiceBtnId);
+      if (btn) btn.classList.remove("loading");
+      activeInvoiceBtnId = "";
+    }
+  };
+
+  function renderMyOrders() {
+    const box = document.getElementById("myOrdersList");
+    if (!myOrders.length) {
+      box.innerHTML = `<div class="card empty-state">You haven't placed any orders at this store yet.</div>`;
+      return;
+    }
+
+    box.innerHTML = myOrders.map(o => {
+      const items = Array.isArray(o.items) ? o.items : [];
+      const itemsHtml = items.map(it =>
+        `<div class="order-item-line">
+          <span>${esc(it.name)} &times; ${esc(it.qty)} ${esc(it.unit || "")}</span>
+          <b>&#8377;${Number(it.price || 0) * Number(it.qty || 1)}</b>
+        </div>`
+      ).join("");
+
+      const status = o.status || "Pending";
+      const isDelivered = status === "Delivered";
+      const dt = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString() : "Just now";
+      const payBadge = o.paymentMethod === "UPI"
+        ? `<span class="badge b-upi">UPI ${o.paymentVerified ? "Verified &#10004;" : "Pending Check"}</span>`
+        : `<span class="badge b-cod">Cash on Delivery</span>`;
+
+      const downloadBtnHtml = isDelivered
+        ? `<button type="button" id="invBtn_${esc(o.id)}" class="inv-dl-btn" onclick="downloadOrderInvoice('${esc(o.id)}')" title="Download Invoice PDF" aria-label="Download Invoice PDF">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>`
+        : "";
+
+      const noteText = String(o.deliveryNote || "").trim();
+      const noteHtml = noteText
+        ? `<div class="order-note-box">
+            <div class="order-note-title">Delivery Note</div>
+            <div class="order-note-text">${esc(noteText)}</div>
+          </div>`
+        : "";
+
+      return `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div style="font-weight:800;font-size:14px;">${esc(o.orderNumber || o.id.slice(0, 8).toUpperCase())}</div>
+              <div style="font-size:11px;color:var(--muted);">${esc(dt)}</div>
+            </div>
+            <div class="order-status-wrap">
+              ${downloadBtnHtml}
+              <span class="badge ${statusBadgeClass(status)}">${esc(status)}</span>
+            </div>
+          </div>
+
+          <div class="order-items">${itemsHtml}</div>
+
+          <div class="row">
+            ${payBadge}
+            <div style="font-weight:800;font-size:15px;color:var(--primary-dark);">Total: &#8377;${Number(o.totalAmount || 0)}</div>
+          </div>
+
+          ${noteHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function callStore() {
+    if (!currentStore?.phone) {
+      toast("Store phone not available");
+      return;
+    }
+    if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+      window.AndroidBridge.openExternalUrl("tel:" + currentStore.phone);
+    } else {
+      window.location.href = "tel:" + currentStore.phone;
+    }
+  }
+
+  function shareConnectedStore() {
+    const webLink = (!isAndroidApk && location.origin.startsWith("http"))
+      ? `\nOpen App: ${location.origin}${location.pathname}?store=${encodeURIComponent(currentStoreCode)}`
+      : "";
+    const msg = `Order from ${currentStore?.name || "this store"} using BizHub Order!\nStore Code: ${currentStoreCode}${webLink}`;
+    if (window.AndroidBridge && window.AndroidBridge.shareText) {
+      window.AndroidBridge.shareText("Share Store", msg);
+    } else if (navigator.share) {
+      navigator.share({ title: currentStore?.name || "BizHub Order", text: msg }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(() => toast("Store link copied"));
+    } else {
+      toast(msg);
+    }
+  }
+
+  /* ---------------- APP INIT ---------------- */
+  initPwaMode();
+  refreshVersionLabels();
+  syncUpdateMenuVisuals();
+  if (currentCustomerPhone) {
+    openLockScreen();
+  } else {
+    showOnlyScreen("authView");
+  }
+</script>
+</body>
+</html>
